@@ -167,12 +167,14 @@ The five LawFirm OS repos already separate canonical authority, execution, evide
 
 | Repository | Role in this workflow |
 |---|---|
-| `LawFirm-os-semantic-substrate` | Canonical schemas, registries, practice-context contracts, governance, route and approval doctrine |
-| `LawFirm-os-orchestrator` | Runtime owner for gates, model/tool routing, human pauses, budgets, checkpoints, and evidence assembly |
-| `LawFirm-os-exceptions-lake-runtime` | Append-only runtime evidence, corrections, defects, escalations, and learning candidates |
-| `LawFirm-os-skills-registry` | Promoted specialist skills, trust records, prompt versions, allowed contexts, and revocation |
-| `LawFirm-os-legal-knowledge-runtime` | Bounded evidence retrieval, public-source adapters, provenance, and Legal Context Bundles |
+| [`LawFirm-os-semantic-substrate`](https://github.com/lowelltwong-alt/LawFirm-os-semantic-substrate) | Canonical schemas, registries, practice-context contracts, governance, route and approval doctrine |
+| [`LawFirm-os-orchestrator`](https://github.com/lowelltwong-alt/LawFirm-os-orchestrator) | Runtime owner for gates, model/tool routing, human pauses, budgets, checkpoints, and evidence assembly |
+| [`LawFirm-os-exceptions-lake-runtime`](https://github.com/lowelltwong-alt/LawFirm-os-exceptions-lake-runtime) | Append-only runtime evidence, corrections, defects, escalations, and learning candidates |
+| [`LawFirm-os-skills-registry`](https://github.com/lowelltwong-alt/LawFirm-os-skills-registry) | Promoted specialist skills, trust records, prompt versions, allowed contexts, and revocation |
+| [`LawFirm-os-legal-knowledge-runtime`](https://github.com/lowelltwong-alt/LawFirm-os-legal-knowledge-runtime) | Bounded evidence retrieval, public-source adapters, provenance, and Legal Context Bundles |
 | **`LawFirm-os-intake`** | Composes and evaluates the intake-to-budget vertical; owns no platform canon |
+
+A seventh repository, [`law-firm-digital-twin`](https://github.com/lowelltwong-alt/law-firm-digital-twin), is a separate simulator that compares a traditional firm and an AI-first firm on the same synthetic lawsuit.
 
 See `docs/lawfirm-os-integration.md` and `repo_topology.yaml`.
 
