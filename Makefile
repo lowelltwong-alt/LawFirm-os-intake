@@ -1,7 +1,14 @@
-.PHONY: install validate validate-all lint test smoke schemas tree
+.PHONY: install demo validate validate-all lint test smoke schemas tree
 
 install:
 	python -m pip install -e ".[dev]"
+
+demo:
+	python -m lawfirm_os_intake demo \
+	  --input examples/synthetic/inbound/north-star-messy-intake.json \
+	  --practice-profile context/synthetic-profiles/insurance-defense.yaml \
+	  --confirmation-template examples/synthetic/confirmations/north-star-messy-intake.confirmation-template.json \
+	  --out-dir .lawfirm-os-intake/demo
 
 validate:
 	python scripts/validate_repo.py
