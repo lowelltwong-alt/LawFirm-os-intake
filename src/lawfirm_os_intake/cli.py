@@ -2,21 +2,22 @@ from __future__ import annotations
 
 import argparse
 import json
-from pathlib import Path
 import shutil
 import sys
+from pathlib import Path
 
 from pydantic import ValidationError
 
-from .budget_actuals import run_budget_actual_comparison
+from .benchmarks import run_benchmark_replay_audit
 from .budget_actual_variance_ledger import BUDGET_ACTUAL_VARIANCE_LEDGER_REPORT_FILENAME
 from .budget_actual_variance_owner_adoption import (
     run_budget_actual_variance_owner_adoption,
 )
-from .budget_calibration_starter_pack import run_budget_calibration_starter_pack
-from .budget_change_ledger import BUDGET_CHANGE_LEDGER_REPORT_FILENAME
+from .budget_actuals import run_budget_actual_comparison
 from .budget_calibration_corpus import run_budget_calibration_corpus_audit
 from .budget_calibration_readiness import run_budget_calibration_readiness_audit
+from .budget_calibration_starter_pack import run_budget_calibration_starter_pack
+from .budget_change_ledger import BUDGET_CHANGE_LEDGER_REPORT_FILENAME
 from .budget_corpus_replay import run_budget_corpus_replay_plan
 from .budget_corpus_replay_execution import run_budget_corpus_replay_execution
 from .budget_corpus_replay_review import run_budget_corpus_replay_review
@@ -27,44 +28,45 @@ from .budget_fixture_binding_handoff import run_budget_fixture_binding_handoff
 from .budget_fixture_bindings import run_budget_fixture_binding_candidates
 from .budget_fixture_update_pr_package import run_budget_fixture_update_pr_package
 from .budget_fixture_update_review import run_budget_fixture_update_review_record
-from .benchmarks import run_benchmark_replay_audit
-from .condition_comparison import load_condition_specs, run_condition_comparison
-from .condition_grading import run_condition_grading
-from .evaluation_split import run_evaluation_split_audit
 from .budget_form import build_budget_form_template_audit_report, render_budget_form
 from .budget_human_review_outcome_owner_adoption import (
     run_budget_human_review_outcome_owner_adoption,
 )
-from .budget_human_review_packet import run_budget_human_review_packet
 from .budget_human_review_outcomes import run_budget_human_review_outcome_record
+from .budget_human_review_packet import run_budget_human_review_packet
 from .budget_lake_admission_bundle import run_budget_event_lake_admission_bundle
 from .budget_learning_loop import run_budget_learning_loop_report
 from .budget_lifecycle_audit import run_budget_lifecycle_audit
 from .budget_lifecycle_owner_adoption import run_budget_lifecycle_owner_adoption
 from .budget_revisions import run_budget_review_record
-from .coherence import validate_budget_artifacts
-from .carrier_rejection_lake_admission import (
-    run_carrier_rejection_lake_admission_proposal,
-)
 from .carrier_rejection_decision_ledger import (
     CARRIER_REJECTION_DECISION_LEDGER_REPORT_FILENAME,
+)
+from .carrier_rejection_lake_admission import (
+    run_carrier_rejection_lake_admission_proposal,
 )
 from .carrier_rejection_learning import run_carrier_rejection_learning
 from .carrier_rejection_orchestrator_interface import (
     run_carrier_rejection_orchestrator_interface,
 )
-from .carrier_rejection_roadmap_audit import run_carrier_rejection_roadmap_audit
 from .carrier_rejection_review import run_carrier_rejection_review
+from .carrier_rejection_roadmap_audit import run_carrier_rejection_roadmap_audit
 from .carrier_rejections import run_carrier_rejection_capture
+from .coherence import validate_budget_artifacts
+from .condition_comparison import load_condition_specs, run_condition_comparison
+from .condition_grading import run_condition_grading
 from .confirmation import bind_confirmation_to_packet_evidence
 from .courtlistener_dataset_strategy import run_courtlistener_dataset_strategy_audit
 from .courtlistener_fixture_audit import run_courtlistener_fixture_audit
-from .cross_repo_owner_adoption import run_cross_repo_owner_adoption
 from .cross_repo_contract_proof import run_cross_repo_contract_proof
+from .cross_repo_owner_adoption import run_cross_repo_owner_adoption
 from .cross_repo_owner_issue_draft_quality import run_owner_issue_draft_quality_audit
 from .cross_repo_owner_issue_drafts import run_cross_repo_owner_issue_drafts
 from .cross_repo_promotion_package_audit import run_cross_repo_promotion_package_audit
+from .crosswalks import run_crosswalk_audit_report
 from .dad_review_issue_outbox import record_dad_review_issue_to_outbox
+from .entity_resolution_corrections import run_entity_resolution_correction_audit
+from .evaluation_split import run_evaluation_split_audit
 from .intake_local_closeout import run_intake_local_closeout
 from .intake_vertical_readiness_audit import run_intake_vertical_readiness_audit
 from .intensity_signoff import (
@@ -72,27 +74,38 @@ from .intensity_signoff import (
     validate_intensity_normalization_signoff_gate,
     write_intensity_normalization_signoff_report,
 )
-from .learning_promotion_readiness import run_learning_promotion_readiness
-from .learning_owner_handoffs import run_learning_owner_handoffs
-from .learning_proposed_changes import run_learning_proposed_changes
-from .learning_shadow_eval_fixture_results import (
-    run_learning_shadow_eval_fixture_results,
-)
-from .learning_shadow_eval_results import run_learning_shadow_eval_results
-from .labor_employment_budget_facts import run_labor_employment_budget_fact_audit
-from .living_budget import (
-    DEFAULT_LIVING_BUDGET_TEMPLATE,
-    DEFAULT_LIVING_BUDGET_TIMELINE,
-    run_living_budget_replay,
+from .labor_employment_blocked_driver_impact_review import (
+    run_labor_employment_blocked_driver_impact_review,
 )
 from .labor_employment_budget_fact_gold import (
     run_labor_employment_budget_fact_gold_validation,
 )
+from .labor_employment_budget_facts import run_labor_employment_budget_fact_audit
+from .labor_employment_budget_learning_fixtures import (
+    run_labor_employment_budget_learning_fixture_audit,
+)
+from .labor_employment_budget_outcome_replay_builder_binding import (
+    run_labor_employment_budget_outcome_replay_builder_binding_audit,
+)
+from .labor_employment_budget_outcome_replay_execution import (
+    run_labor_employment_budget_outcome_replay_execution,
+)
+from .labor_employment_budget_outcome_replay_input_pack import (
+    run_labor_employment_budget_outcome_replay_input_pack_audit,
+)
+from .labor_employment_budget_outcome_replay_readiness import (
+    run_labor_employment_budget_outcome_replay_readiness_audit,
+)
+from .labor_employment_budget_output_expectations import (
+    run_labor_employment_budget_output_expectations_audit,
+)
+from .labor_employment_budget_qa_gate import run_labor_employment_budget_qa_gate
+from .labor_employment_driver_impact_review import (
+    DEFAULT_LABOR_EMPLOYMENT_DRIVER_IMPACT_REVIEW_SPEC,
+    run_labor_employment_driver_impact_review,
+)
 from .labor_employment_executable_coverage import (
     run_labor_employment_executable_coverage_audit,
-)
-from .labor_employment_executable_fact_binding import (
-    run_labor_employment_executable_fact_binding_audit,
 )
 from .labor_employment_executable_driver_binding import (
     run_labor_employment_executable_driver_binding_audit,
@@ -100,68 +113,56 @@ from .labor_employment_executable_driver_binding import (
 from .labor_employment_executable_driver_impact import (
     run_labor_employment_executable_driver_impact_audit,
 )
-from .labor_employment_nonlinear_templates import (
-    DEFAULT_LABOR_EMPLOYMENT_NONLINEAR_TEMPLATE_SPEC,
-    run_labor_employment_nonlinear_template_audit,
+from .labor_employment_executable_fact_binding import (
+    run_labor_employment_executable_fact_binding_audit,
 )
-from .labor_employment_driver_impact_review import (
-    DEFAULT_LABOR_EMPLOYMENT_DRIVER_IMPACT_REVIEW_SPEC,
-    run_labor_employment_driver_impact_review,
-)
-from .labor_employment_blocked_driver_impact_review import (
-    run_labor_employment_blocked_driver_impact_review,
-)
-from .labor_employment_budget_output_expectations import (
-    run_labor_employment_budget_output_expectations_audit,
-)
-from .labor_employment_budget_learning_fixtures import (
-    run_labor_employment_budget_learning_fixture_audit,
-)
-from .labor_employment_budget_outcome_replay_readiness import (
-    run_labor_employment_budget_outcome_replay_readiness_audit,
-)
-from .labor_employment_budget_outcome_replay_execution import (
-    run_labor_employment_budget_outcome_replay_execution,
-)
-from .labor_employment_budget_outcome_replay_builder_binding import (
-    run_labor_employment_budget_outcome_replay_builder_binding_audit,
-)
-from .labor_employment_budget_outcome_replay_input_pack import (
-    run_labor_employment_budget_outcome_replay_input_pack_audit,
-)
-from .labor_employment_budget_qa_gate import run_labor_employment_budget_qa_gate
 from .labor_employment_executable_fixtures import (
     run_labor_employment_executable_fixture_audit,
 )
 from .labor_employment_fixture_family_pack import (
     run_labor_employment_fixture_family_pack_audit,
 )
+from .labor_employment_nonlinear_templates import (
+    DEFAULT_LABOR_EMPLOYMENT_NONLINEAR_TEMPLATE_SPEC,
+    run_labor_employment_nonlinear_template_audit,
+)
 from .labor_employment_qa_matrix import run_labor_employment_qa_matrix
-from .matter_linking_preflight import run_matter_linking_preflight
-from .matter_linking_qa_gate import run_matter_linking_qa_gate
-from .matter_linking_review_outcomes import run_matter_linking_review_outcome_record
-from .entity_resolution_corrections import run_entity_resolution_correction_audit
-from .matter_linking import run_matter_linking_clusters
-from .matter_link_run_export import run_matter_link_run_export
-from .matter_linking_cluster_review import (
-    run_matter_linking_cluster_review_outcome_record,
+from .learning_owner_handoffs import run_learning_owner_handoffs
+from .learning_promotion_readiness import run_learning_promotion_readiness
+from .learning_proposed_changes import run_learning_proposed_changes
+from .learning_shadow_eval_fixture_results import (
+    run_learning_shadow_eval_fixture_results,
+)
+from .learning_shadow_eval_results import run_learning_shadow_eval_results
+from .living_budget import (
+    DEFAULT_LIVING_BUDGET_TEMPLATE,
+    DEFAULT_LIVING_BUDGET_TIMELINE,
+    run_living_budget_replay,
 )
 from .matter_link_keys import (
     DEFAULT_MATTER_LINK_POLICY_PATH,
     run_matter_link_key_extraction,
 )
+from .matter_link_run_export import run_matter_link_run_export
+from .matter_linking import run_matter_linking_clusters
+from .matter_linking_cluster_review import (
+    run_matter_linking_cluster_review_outcome_record,
+)
+from .matter_linking_preflight import run_matter_linking_preflight
+from .matter_linking_qa_gate import run_matter_linking_qa_gate
+from .matter_linking_review_outcomes import run_matter_linking_review_outcome_record
 from .models import BudgetProposal, HumanConfirmation
+from .ocg_rule_ir import run_ocg_rule_ir_adoption_report
 from .orchestrator_owner_review_request import run_orchestrator_owner_review_request
+from .pilot_review_story import run_pilot_review_story
+from .poc_qa_triage import run_poc_qa_triage_report
 from .pr_merge_order_readiness import run_pr_merge_order_readiness_packet
 from .pr_readiness_decision import run_pr_readiness_decision_record
 from .pr_review_checklist import run_pr_review_checklist
-from .poc_qa_triage import run_poc_qa_triage_report
-from .pilot_review_story import run_pilot_review_story
 from .public_data_cache import run_public_data_cache_audit
 from .public_derived_synthetic_qa_gate import run_public_derived_synthetic_qa_gate
-from .public_source_methodology import run_public_source_methodology_audit
 from .public_methodology_owner_handoff import run_public_methodology_owner_handoff
-from .public_synthetic_fixture_pr_package import run_public_synthetic_fixture_pr_package
+from .public_source_methodology import run_public_source_methodology_audit
 from .public_synthetic_fixture_conversion import (
     run_public_synthetic_fixture_conversion_plan,
 )
@@ -171,7 +172,12 @@ from .public_synthetic_fixture_conversion_review import (
 from .public_synthetic_fixture_conversion_review_outcomes import (
     run_public_synthetic_fixture_conversion_review_outcome_record,
 )
+from .public_synthetic_fixture_pr_package import run_public_synthetic_fixture_pr_package
 from .remaining_roadmap import run_remaining_roadmap_plan
+from .review_ui_crosswalk_ocg_evidence import (
+    run_qa_product_confidence_report,
+    run_qa_readiness_report,
+)
 from .reviewed_learning_gate import run_reviewed_learning_gate
 from .rust_fixture_boundary import run_rust_fixture_boundary_check
 from .rust_fixture_manifest import run_rust_fixture_manifest_scan
@@ -181,39 +187,33 @@ from .rust_synthetic_identity_guard import run_rust_synthetic_identity_guard
 from .rust_tool_ladder import RUST_TOOL_LADDER_REF, run_rust_tool_ladder_audit
 from .rust_ui_bundle_source_hash import run_rust_ui_bundle_source_hash_check
 from .skills_registry_specialist_review import run_skills_registry_specialist_review
+from .synthetic_actuals_workbench import run_synthetic_actuals_workbench
+from .synthetic_budget_configuration_change import (
+    run_synthetic_budget_configuration_change_package,
+)
+from .synthetic_budget_configuration_workbench import (
+    run_synthetic_budget_configuration_workbench,
+)
+from .synthetic_budget_input_workbench import run_synthetic_budget_input_workbench
+from .synthetic_budget_sandbox_xlsx import run_synthetic_budget_sandbox_xlsx_export
+from .synthetic_confidence_summary import run_synthetic_confidence_summary
+from .synthetic_configuration_regeneration_binding import (
+    run_synthetic_configuration_regeneration_binding_report,
+)
 from .synthetic_fixture_depth_audit import run_synthetic_fixture_depth_audit
 from .synthetic_fixture_expansion import run_synthetic_fixture_expansion_audit
-from .synthetic_confidence_summary import run_synthetic_confidence_summary
+from .synthetic_guideline_projection_workbench import run_synthetic_guideline_projection_workbench
 from .synthetic_qa_blocker_report import run_synthetic_qa_blocker_report
 from .synthetic_qa_bundle import run_synthetic_qa_bundle
 from .synthetic_qa_review_outcomes import run_synthetic_qa_review_outcome_record
 from .synthetic_qa_review_run import run_synthetic_qa_review_run
-from .synthetic_actuals_workbench import run_synthetic_actuals_workbench
-from .synthetic_budget_input_workbench import run_synthetic_budget_input_workbench
-from .synthetic_budget_sandbox_xlsx import run_synthetic_budget_sandbox_xlsx_export
-from .synthetic_budget_configuration_workbench import (
-    run_synthetic_budget_configuration_workbench,
-)
-from .synthetic_budget_configuration_change import (
-    run_synthetic_budget_configuration_change_package,
-)
-from .synthetic_configuration_regeneration_binding import (
-    run_synthetic_configuration_regeneration_binding_report,
-)
-from .synthetic_guideline_projection_workbench import run_synthetic_guideline_projection_workbench
-from .synthetic_rejection_appeal_workbench import run_synthetic_rejection_appeal_workbench
-from .synthetic_rate_card_workbench import run_synthetic_rate_card_workbench
 from .synthetic_rate_card_sandbox_xlsx import run_synthetic_rate_card_sandbox_xlsx_export
+from .synthetic_rate_card_workbench import run_synthetic_rate_card_workbench
+from .synthetic_rejection_appeal_workbench import run_synthetic_rejection_appeal_workbench
 from .ui_demo_fixture_promotion import promote_ui_demo_run_fixtures
+from .ui_demo_fixture_refresh import refresh_ui_demo_fixtures
 from .ui_demo_qa_recipe import run_ui_demo_qa_recipe
 from .ui_demo_qa_recipe_fixture_refresh import refresh_ui_demo_qa_recipe_fixture
-from .ui_demo_fixture_refresh import refresh_ui_demo_fixtures
-from .crosswalks import run_crosswalk_audit_report
-from .ocg_rule_ir import run_ocg_rule_ir_adoption_report
-from .review_ui_crosswalk_ocg_evidence import (
-    run_qa_product_confidence_report,
-    run_qa_readiness_report,
-)
 from .ui_review_data_bundle import build_ui_review_data_bundle
 from .ui_review_manifest import build_ui_review_manifest
 from .util import load_json, write_json
