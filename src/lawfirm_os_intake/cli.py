@@ -80,6 +80,11 @@ from .learning_shadow_eval_fixture_results import (
 )
 from .learning_shadow_eval_results import run_learning_shadow_eval_results
 from .labor_employment_budget_facts import run_labor_employment_budget_fact_audit
+from .living_budget import (
+    DEFAULT_LIVING_BUDGET_TEMPLATE,
+    DEFAULT_LIVING_BUDGET_TIMELINE,
+    run_living_budget_replay,
+)
 from .labor_employment_budget_fact_gold import (
     run_labor_employment_budget_fact_gold_validation,
 )
@@ -1894,6 +1899,17 @@ def _parser() -> argparse.ArgumentParser:
         default=".",
         help="Repository root for relative fixture refs; defaults to current directory.",
     )
+
+    living_budget = sub.add_parser(
+        "living-budget-replay",
+        help=(
+            "Replay a synthetic matter timeline and re-forecast the budget and outcome "
+            "model after each document event; material changes go to human review."
+        ),
+    )
+    living_budget.add_argument("--template", default=DEFAULT_LIVING_BUDGET_TEMPLATE)
+    living_budget.add_argument("--timeline", default=DEFAULT_LIVING_BUDGET_TIMELINE)
+    living_budget.add_argument("--out-dir", required=True)
 
     labor_employment_budget_facts = sub.add_parser(
         "audit-labor-employment-budget-facts",
@@ -5566,6 +5582,28 @@ def main(argv: list[str] | None = None) -> int:
                 return 2
             return 0
 
+        if args.command == "living-budget-replay":
+            report, run_dir = run_living_budget_replay(
+                template_path=args.template,
+                timeline_path=args.timeline,
+                out_dir=args.out_dir,
+            )
+            final = report["final_forecast"]
+            _print(
+                {
+                    "status": report["status"],
+                    "report_id": report["report_id"],
+                    "event_count": report["event_count"],
+                    "material_event_count": report["material_event_count"],
+                    "final_expected_cost": final["expected_cost"],
+                    "final_p10": final["p10"],
+                    "final_p90": final["p90"],
+                    "final_liability_probability": final["liability_probability"],
+                    "side_effects": report["side_effects"],
+                    "run_dir": str(run_dir),
+                }
+            )
+            return 0
         if args.command == "audit-labor-employment-budget-facts":
             report, run_dir = run_labor_employment_budget_fact_audit(
                 repo_root=args.repo_root,

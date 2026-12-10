@@ -1,0 +1,127 @@
+{
+  "timeline_id": "synthetic-le-retaliation-to-collective-timeline.v0_1",
+  "data_origin": "synthetic",
+  "contains_real_client_data": false,
+  "description": "SYNTHETIC ONLY. A single-plaintiff Title VII retaliation matter that later adds an individual FLSA overtime claim and then a threatened FLSA collective. Each event stands in for a new document arriving; extracted_changes stands in for what the reading agents would propose after human confirmation. All names are invented.",
+  "matter": {
+    "matter_label": "Sample v. Pinecrest Distribution (synthetic)",
+    "posture": "employer_defense",
+    "employer_headcount": 340,
+    "plaintiff_monthly_compensation": 6500,
+    "front_pay_months": 12,
+    "back_pay_months_to_trial": 24,
+    "mitigation_offset_fraction": 0.3
+  },
+  "initial_state": {
+    "claims": ["title_vii_retaliation"],
+    "drivers": {
+      "written_discovery_rounds": {"min": 1, "likely": 2, "max": 3, "provenance": "profile_default"},
+      "esi_custodians": {"min": 3, "likely": 4, "max": 8, "provenance": "observed_support", "evidence_ref": "evt-000/demand-letter#para-6"},
+      "num_depositions": {"min": 3, "likely": 5, "max": 8, "provenance": "profile_default"},
+      "num_experts": {"min": 0, "likely": 1, "max": 2, "provenance": "profile_default"},
+      "num_dispositive_motions": {"min": 1, "likely": 1, "max": 1, "provenance": "profile_default"},
+      "trial_days": {"min": 3, "likely": 4, "max": 6, "provenance": "profile_default"},
+      "opt_in_count": {"min": 0, "likely": 0, "max": 0, "provenance": "not_applicable"},
+      "flsa_weekly_unpaid_ot_hours": {"min": 0, "likely": 0, "max": 0, "provenance": "not_applicable"},
+      "flsa_regular_hourly_rate": {"min": 0, "likely": 0, "max": 0, "provenance": "not_applicable"},
+      "flsa_weeks_in_lookback": {"min": 0, "likely": 0, "max": 0, "provenance": "not_applicable"}
+    },
+    "categorical_drivers": {
+      "liability_dispute": {"value": "disputed", "provenance": "profile_default"},
+      "venue_difficulty": {"value": "neutral", "provenance": "profile_default"}
+    },
+    "scenario_probabilities": {
+      "early_resolution": 0.25,
+      "settle_after_discovery": 0.45,
+      "resolved_on_msj": 0.15,
+      "through_trial": 0.15
+    },
+    "liability_prior": 0.35
+  },
+  "events": [
+    {
+      "event_id": "evt-000",
+      "day": 0,
+      "document_kind": "eeoc_charge_and_demand_letter",
+      "document_text": "Synthetic EEOC charge and demand letter: former warehouse shift supervisor alleges termination three weeks after reporting harassment of a coworker. Names four managers as involved.",
+      "extracted_changes": {}
+    },
+    {
+      "event_id": "evt-001",
+      "day": 40,
+      "document_kind": "federal_complaint",
+      "document_text": "Synthetic federal complaint filed after right-to-sue notice. Adds an individual FLSA overtime claim alleging misclassification as exempt, roughly 8 unpaid overtime hours per week over a two-year lookback.",
+      "extracted_changes": {
+        "claims_added": ["flsa_overtime"],
+        "drivers": {
+          "num_depositions": {"min": 4, "likely": 6, "max": 9, "provenance": "observed_support", "evidence_ref": "evt-001/complaint#para-31"},
+          "flsa_weekly_unpaid_ot_hours": {"min": 5, "likely": 8, "max": 10, "provenance": "observed_support", "evidence_ref": "evt-001/complaint#para-44"},
+          "flsa_regular_hourly_rate": {"min": 37.5, "likely": 37.5, "max": 37.5, "provenance": "observed_support", "evidence_ref": "evt-001/complaint#para-12"},
+          "flsa_weeks_in_lookback": {"min": 96, "likely": 100, "max": 150, "provenance": "observed_support", "evidence_ref": "evt-001/complaint#para-45"}
+        }
+      }
+    },
+    {
+      "event_id": "evt-002",
+      "day": 62,
+      "document_kind": "opposing_counsel_letter",
+      "document_text": "Synthetic letter from plaintiff counsel proposing deposition dates and mentioning one additional HR witness.",
+      "extracted_changes": {
+        "drivers": {
+          "num_depositions": {"min": 4, "likely": 6, "max": 10, "provenance": "observed_support", "evidence_ref": "evt-002/letter#para-2"}
+        }
+      }
+    },
+    {
+      "event_id": "evt-003",
+      "day": 95,
+      "document_kind": "motion_notice_conditional_certification",
+      "document_text": "Synthetic notice that plaintiff will move for conditional certification of an FLSA collective of all shift supervisors classified as exempt, estimated at 120 current and former employees.",
+      "extracted_changes": {
+        "claims_added": ["flsa_collective"],
+        "drivers": {
+          "opt_in_count": {"min": 20, "likely": 60, "max": 120, "provenance": "observed_support", "evidence_ref": "evt-003/notice#para-3"},
+          "num_experts": {"min": 1, "likely": 2, "max": 3, "provenance": "observed_support", "evidence_ref": "evt-003/notice#para-7"},
+          "esi_custodians": {"min": 6, "likely": 8, "max": 14, "provenance": "observed_support", "evidence_ref": "evt-003/notice#para-5"},
+          "num_dispositive_motions": {"min": 1, "likely": 2, "max": 2, "provenance": "observed_support", "evidence_ref": "evt-003/notice#para-9"}
+        },
+        "scenario_probabilities": {
+          "early_resolution": 0.08,
+          "settle_after_discovery": 0.52,
+          "resolved_on_msj": 0.18,
+          "through_trial": 0.22
+        },
+        "scenario_probability_source": "human_confirmed_after_research_agent_proposal"
+      }
+    },
+    {
+      "event_id": "evt-004",
+      "day": 150,
+      "document_kind": "client_document_production",
+      "document_text": "Synthetic HR file produced by the client: three written performance warnings dated before the harassment report, signed by the plaintiff.",
+      "extracted_changes": {
+        "evidence_findings": [
+          {"finding_id": "pre-protected-activity-discipline", "likelihood_ratio": 0.55, "direction": "favors_defense", "evidence_ref": "evt-004/hr-file#doc-3"}
+        ],
+        "categorical_drivers": {
+          "liability_dispute": {"value": "disputed", "provenance": "human_confirmed"}
+        }
+      }
+    },
+    {
+      "event_id": "evt-005",
+      "day": 210,
+      "document_kind": "billing_actuals_and_deposition_transcript",
+      "document_text": "Synthetic monthly LEDES actuals closing assessment and pleadings stages, plus a deposition transcript in which a manager testifies that the plaintiff's report was discussed at the termination meeting.",
+      "extracted_changes": {
+        "actuals_by_stage": {"assess": 14200, "pleadings": 41800, "early_adr": 3900},
+        "evidence_findings": [
+          {"finding_id": "decision-maker-knew-of-protected-activity", "likelihood_ratio": 2.4, "direction": "favors_plaintiff", "evidence_ref": "evt-005/depo-transcript#p88"}
+        ],
+        "categorical_drivers": {
+          "liability_dispute": {"value": "hotly_contested", "provenance": "human_confirmed"}
+        }
+      }
+    }
+  ]
+}

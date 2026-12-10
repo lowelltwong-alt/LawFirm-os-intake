@@ -179,6 +179,19 @@ ceiling. Schema export, repo validation, and ruff checks require at least 180
 seconds. The full validation-suite runner applies those policy ceilings to repo
 validation, schema export, lint, full pytest, smoke, and final repo validation.
 
+### Replay a living budget (synthetic)
+
+```bash
+python -m lawfirm_os_intake living-budget-replay \
+  --out-dir .lawfirm-os-intake/living-budget
+```
+
+Replays a synthetic L&E matter timeline, re-prices the budget and the outcome model
+after each document event, and marks each re-forecast `proposed_for_human_review`
+or `logged_not_material`. Writes `living_budget_reforecast_report.json` and `.md`.
+It does not adopt budgets, submit to carriers, write Lake/SQLite records, or call
+models. See `docs/living-budget-mvp.md`.
+
 ### Audit labor/employment budget fact gaps
 
 ```bash
