@@ -1,0 +1,24 @@
+{
+  "extraction_id": "gold",
+  "data_origin": "synthetic",
+  "extractor": "human_gold_synthetic",
+  "documents_ref": "le-intake-documents.json",
+  "archetype": {"value": "le_single_plaintiff_discrimination_retaliation", "evidence_ref": "doc-charge#p4"},
+  "modifiers": [
+    {"modifier_id": "individual_supervisor_defendant", "evidence_ref": "doc-demand#p4"}
+  ],
+  "facts": {
+    "employer_headcount": {"status": "stated", "value": 340, "evidence_ref": "doc-charge#p1"},
+    "plaintiff_monthly_compensation": {"status": "stated", "value": 6500, "evidence_ref": "doc-demand#p1"},
+    "mitigation_offset_fraction": {"status": "stated", "value": 0.0, "evidence_ref": "doc-demand#p2"},
+    "esi_custodians": {"status": "stated", "value": {"min": 4, "likely": 4, "max": 6}, "evidence_ref": "doc-demand#p3"},
+    "back_pay_months_to_trial": {"status": "not_stated"},
+    "front_pay_months": {"status": "not_stated"},
+    "opt_in_count": {"status": "not_stated"},
+    "num_depositions": {"status": "not_stated"},
+    "num_experts": {"status": "not_stated"},
+    "trial_days": {"status": "not_stated"},
+    "written_discovery_rounds": {"status": "not_stated"},
+    "num_dispositive_motions": {"status": "not_stated"}
+  }
+}

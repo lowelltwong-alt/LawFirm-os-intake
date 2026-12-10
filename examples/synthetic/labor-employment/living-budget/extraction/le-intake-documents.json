@@ -1,0 +1,28 @@
+{
+  "bundle_id": "synthetic-le-living-budget-intake-docs.v0_1",
+  "data_origin": "synthetic",
+  "contains_real_client_data": false,
+  "description": "SYNTHETIC ONLY. Two invented intake documents for scoring a budget-field extractor. Paragraph ids are the evidence-ref anchors.",
+  "documents": [
+    {
+      "document_id": "doc-charge",
+      "document_kind": "eeoc_charge",
+      "paragraphs": {
+        "p1": "Charging party: Jordan Sample (synthetic). Respondent: Pinecrest Distribution LLC (synthetic), a regional warehouse operator with approximately 340 employees.",
+        "p2": "I worked as a shift supervisor from March 2021 until I was terminated on April 2, 2026.",
+        "p3": "On March 12, 2026 I reported to Human Resources that a coworker was being sexually harassed by a forklift lead. Three weeks later my manager, Dana Example, told me my position was eliminated.",
+        "p4": "I believe I was retaliated against for opposing sexual harassment, in violation of Title VII of the Civil Rights Act of 1964."
+      }
+    },
+    {
+      "document_id": "doc-demand",
+      "document_kind": "demand_letter",
+      "paragraphs": {
+        "p1": "We represent Jordan Sample, whose annual salary at Pinecrest Distribution was $78,000.",
+        "p2": "Ms. Sample has applied for over forty positions and remains unemployed.",
+        "p3": "Decisions about Ms. Sample's employment were made or discussed by four managers: Dana Example, Riley Placeholder, Casey Fixture, and Morgan Stub. Please preserve their email and text messages.",
+        "p4": "Absent resolution, we will file suit against Pinecrest Distribution and against Dana Example individually."
+      }
+    }
+  ]
+}
