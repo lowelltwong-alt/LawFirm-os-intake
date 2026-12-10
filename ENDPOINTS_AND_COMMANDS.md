@@ -192,6 +192,19 @@ or `logged_not_material`. Writes `living_budget_reforecast_report.json` and `.md
 It does not adopt budgets, submit to carriers, write Lake/SQLite records, or call
 models. See `docs/living-budget-mvp.md`.
 
+### Score a living-budget extraction (synthetic)
+
+```bash
+python -m lawfirm_os_intake living-budget-extraction-eval \
+  --gold PATH/TO/gold.json --prediction PATH/TO/prediction.json \
+  --out-dir .lawfirm-os-intake/living-budget-eval
+```
+
+Scores a typed budget-field extraction (case archetype, modifiers, facts with evidence
+refs) against reviewed synthetic gold and prices both through the living-budget
+engine. Ungrounded values are rejected; missing outcome facts block the outcome model.
+Writes `living_budget_extraction_eval_report.json` and `.md`. No model calls or writes.
+
 ### Audit labor/employment budget fact gaps
 
 ```bash

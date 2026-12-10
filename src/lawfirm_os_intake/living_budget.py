@@ -38,6 +38,13 @@ DEFAULT_LIVING_BUDGET_TIMELINE = (
 )
 TITLE_VII_CLAIMS = {"title_vii_retaliation", "title_vii_discrimination"}
 FLSA_CLAIMS = {"flsa_overtime", "flsa_collective"}
+OUTCOME_REQUIRED_MATTER_FACTS = (
+    "employer_headcount",
+    "plaintiff_monthly_compensation",
+    "back_pay_months_to_trial",
+    "front_pay_months",
+    "mitigation_offset_fraction",
+)
 SIDE_EFFECT_FLAGS = {
     "budget_adopted": False,
     "carrier_submission_performed": False,
@@ -327,6 +334,16 @@ def forecast(
     """Price one matter state. Deterministic for a given template, matter, and state."""
     scenarios = {s["scenario_id"]: s for s in template["scenarios"]}
     trial = scenarios["through_trial"]
+    # Fail closed: never guess a fact the outcome math needs. Missing facts block the
+    # outcome model and become questions; the cost budget still prices from priors.
+    missing_outcome_facts = [
+        key for key in OUTCOME_REQUIRED_MATTER_FACTS if matter.get(key) is None
+    ]
+    if set(state["claims"]) & FLSA_CLAIMS and not float(
+        state["drivers"].get("flsa_regular_hourly_rate", {}).get("likely", 0) or 0
+    ):
+        missing_outcome_facts.append("flsa_wage_inputs")
+    outcome_ready = not missing_outcome_facts
 
     point = {}
     for label in ("min", "likely", "max"):
@@ -342,19 +359,24 @@ def forecast(
         total = _scenario_total(template, stages, scenarios[draw.scenario_id])
         totals.append(total)
         by_scenario[draw.scenario_id].append(total)
-        trial_fees = sum(stages[s]["fees"] for s in trial["included_stages"])
-        damages_totals.append(
-            _damages_if_liable(template, matter, state, draw.numeric, trial_fees)["total"]
-        )
+        if outcome_ready:
+            trial_fees = sum(stages[s]["fees"] for s in trial["included_stages"])
+            damages_totals.append(
+                _damages_if_liable(template, matter, state, draw.numeric, trial_fees)["total"]
+            )
     totals.sort()
     expected_cost = sum(totals) / len(totals)
 
     p_liability = _liability_probability(state)
     p_trial = float(state["scenario_probabilities"]["through_trial"])
-    mean_damages = sum(damages_totals) / len(damages_totals)
+    mean_damages = sum(damages_totals) / len(damages_totals) if outcome_ready else None
     likely_trial_fees = sum(likely_stages[s]["fees"] for s in trial["included_stages"])
-    damages_breakdown = _damages_if_liable(
-        template, matter, state, _point_values(state, "likely"), likely_trial_fees
+    damages_breakdown = (
+        _damages_if_liable(
+            template, matter, state, _point_values(state, "likely"), likely_trial_fees
+        )
+        if outcome_ready
+        else None
     )
     most_likely = max(state["scenario_probabilities"], key=state["scenario_probabilities"].get)
     collective_tier = None
@@ -392,9 +414,15 @@ def forecast(
         "p80_reserve": round(_quantile(totals, 0.80), 2),
         "p90": round(_quantile(totals, 0.90), 2),
         "liability_probability": round(p_liability, 4),
-        "damages_if_liable_at_likely": {k: round(v, 2) for k, v in damages_breakdown.items()},
-        "expected_damages_if_liable": round(mean_damages, 2),
-        "expected_judgment_exposure": round(p_trial * p_liability * mean_damages, 2),
+        "outcome_status": "computed" if outcome_ready else "blocked_missing_facts",
+        "outcome_missing_facts": missing_outcome_facts,
+        "damages_if_liable_at_likely": (
+            {k: round(v, 2) for k, v in damages_breakdown.items()} if damages_breakdown else None
+        ),
+        "expected_damages_if_liable": round(mean_damages, 2) if outcome_ready else None,
+        "expected_judgment_exposure": (
+            round(p_trial * p_liability * mean_damages, 2) if outcome_ready else None
+        ),
         "actuals_by_stage": dict(state.get("actuals_by_stage", {})),
         "sensitivity": sensitivity(template, state),
     }
@@ -509,9 +537,19 @@ def materiality(
                 {"trigger": "T3_resolution_path", "scenario": sid, "shift": round(shift, 4)}
             )
     liability_shift = current["liability_probability"] - previous["liability_probability"]
-    exposure_rel = _relative(
-        current["expected_judgment_exposure"], previous["expected_judgment_exposure"]
-    )
+    if (
+        current["expected_judgment_exposure"] is None
+        or previous["expected_judgment_exposure"] is None
+    ):
+        exposure_rel = (
+            0.0
+            if current["expected_judgment_exposure"] == previous["expected_judgment_exposure"]
+            else math.inf
+        )
+    else:
+        exposure_rel = _relative(
+            current["expected_judgment_exposure"], previous["expected_judgment_exposure"]
+        )
     if (
         abs(liability_shift) >= policy["liability_probability_shift_threshold"]
         or exposure_rel >= policy["expected_exposure_relative_threshold"]
@@ -616,10 +654,9 @@ def run_living_budget_replay(
                         - adopted_baseline["liability_probability"],
                         4,
                     ),
-                    "expected_judgment_exposure": round(
-                        current["expected_judgment_exposure"]
-                        - adopted_baseline["expected_judgment_exposure"],
-                        2,
+                    "expected_judgment_exposure": _diff(
+                        current["expected_judgment_exposure"],
+                        adopted_baseline["expected_judgment_exposure"],
                     ),
                 },
                 "material": material,
@@ -659,8 +696,12 @@ def run_living_budget_replay(
     return report, run_dir
 
 
-def _money(value: float) -> str:
-    return f"${value:,.0f}"
+def _diff(new: float | None, old: float | None) -> float | None:
+    return None if new is None or old is None else round(new - old, 2)
+
+
+def _money(value: float | None) -> str:
+    return "not computed" if value is None else f"${value:,.0f}"
 
 
 def _markdown(report: dict[str, Any]) -> str:

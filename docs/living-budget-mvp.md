@@ -158,12 +158,90 @@ opt-ins, then helpful and harmful evidence, then billing actuals.
 
 All values are synthetic outputs of the engine, not estimates of any real matter.
 
+## 7. From documents to fields: what an LLM can and cannot fill
+
+Measured on the existing north-star demo (2026-12-10): of 13 budget drivers, 0 came
+from the documents, 2 were human-confirmed party counts, 9 were profile defaults, and
+2 were unknown. `resolve_case_drivers` has no document-to-driver step yet, so the
+$148,406 demo budget is a template priced with defaults.
+
+Budget inputs fall into three kinds, and only the first can come from a document:
+
+| Kind | Examples | If the reader cannot find it |
+|---|---|---|
+| Document fact | case type, claims, employer headcount, pay, named custodians, opt-in count | stated with an evidence ref: used. Missing: a question; if the outcome math needs it, the outcome model is blocked rather than guessed |
+| Forecast | depositions, experts, trial days, discovery rounds | never in an intake document; comes from the case archetype's prior range, labeled `archetype_prior` |
+| Assumption | months to trial, front-pay period, mitigation | catalog default, labeled, plus a low-priority question |
+
+The reader's job is classification plus fact-finding: pick one case archetype from the
+catalog, tick the modifiers it sees (supervisor sued individually, arbitration
+agreement, agency cause finding, plaintiff-friendly venue), and pull the stated
+facts with paragraph refs. Archetypes carry the priors, so a missing forecast is not a
+gap. The archetype catalog is a config file
+(`le-case-archetype-catalog.seed.json`); the seed has 3 archetypes and 6 modifiers
+and is meant to be replaced by a fuller nationwide catalog with the same shape.
+
+Fail-closed rules in `living_budget_extraction.py`:
+
+- no grounded case type: no amount (`blocked_no_case_type`);
+- a value with no evidence ref is rejected and treated as missing;
+- a missing fact the outcome model needs blocks the outcome, not the cost budget;
+- an FLSA claim without wage inputs blocks the outcome;
+- questions are ranked: blocks budget, blocks outcome, narrows budget, forecast
+  (by tornado swing), assumption.
+
+On the synthetic retaliation intake, about 84% of the P10 to P90 width comes from
+which resolution path the case takes and about 2% from unobserved driver counts. The
+case-type classifier and the path probabilities matter far more than squeezing
+deposition counts out of documents.
+
+## 8. How to test the reader
+
+```bash
+python -m lawfirm_os_intake living-budget-extraction-eval \
+  --gold examples/synthetic/labor-employment/living-budget/extraction/le-intake-extraction.gold.json \
+  --prediction examples/synthetic/labor-employment/living-budget/extraction/le-intake-extraction.pred-careful.json \
+  --prediction examples/synthetic/labor-employment/living-budget/extraction/le-intake-extraction.pred-overconfident.json \
+  --out-dir .lawfirm-os-intake/living-budget-eval
+```
+
+Per extractor it reports archetype accuracy, modifier precision and recall, accuracy
+on stated facts, hallucination rate (a value where gold says not stated), abstention
+recall, wrong outcome-critical facts, and the expected-cost error of the resulting
+budget against the gold budget. Candidate gates: archetype must match, zero
+hallucinated fields, zero wrong outcome facts, expected cost within 10%.
+
+The two prediction files are synthetic stand-ins written to exercise the harness, not
+model output. The next step is to run a real Claude extraction over
+`le-intake-documents.json` under the structured-model adapter, save its JSON, and
+score it here, then grow the gold set (target: 30 to 50 synthetic L&E intakes across
+archetypes, including contradictory, partial, and adversarial packets).
+
+## 9. User-facing surface (design only)
+
+Two front doors over one engine:
+
+1. **Web review screen** (extends `apps/legal-intake-budget`): upload or select intake
+   documents; the reader proposes case type, modifiers, parties, and facts, each
+   linked to the highlighted paragraph; the reviewer confirms or corrects each field;
+   unanswered questions sit at the top in priority order; the budget shows the
+   headline UTBMS budget, P10 to P90, P80 reserve, the tornado, and which values are
+   observed vs assumed. Later, the same screen shows the living-budget timeline and
+   re-forecast packets awaiting approval.
+2. **Copilot path**: documents stay in SharePoint or the DMS. A Copilot Studio agent
+   carrying the reader skill reads them in place, calls the budget engine through one
+   MCP tool, and returns the same review packet with questions. Corrections flow back
+   as append-only human change records.
+
+Both doors call the same deterministic engine, so a budget is identical whichever way
+it was produced. Neither door adopts or submits a budget.
+
 ## 5. Next slices
 
 1. Bind the replay to `build_budget_proposal` so the baseline comes from the
    existing UTBMS engine and the living layer only adds re-forecasting.
 2. Replace hand-written `extracted_changes` with the reading agents' typed output
-   (driver-delta candidates with source spans) and score them against gold.
+   (the extraction contract in section 7) and score it with the section 8 harness.
 3. Load the nonlinear L&E template contract instead of the inline collective tiers.
 4. Emit re-forecast records as dry-run Exception Lake candidates.
 5. Calibrate priors (scenario probabilities, driver ranges) from public FJC IDB

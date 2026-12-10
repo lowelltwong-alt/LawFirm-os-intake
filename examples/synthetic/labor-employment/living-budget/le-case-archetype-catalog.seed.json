@@ -1,0 +1,98 @@
+{
+  "catalog_id": "synthetic-le-case-archetype-catalog.seed.v0_1",
+  "status": "candidate_seed",
+  "data_origin": "synthetic",
+  "contains_real_firm_data": false,
+  "description": "SYNTHETIC SEED ONLY. Small archetype + modifier catalog proving the shape the extractor and budget engine consume. A fuller nationwide catalog (including California, New York City, and other jurisdiction-specific claim types) is expected to replace this file through the same schema. Priors are invented, not calibrated.",
+  "archetypes": {
+    "le_single_plaintiff_discrimination_retaliation": {
+      "label": "Single-plaintiff discrimination or retaliation (Title VII, ADEA, ADA, state analogs)",
+      "claims": ["title_vii_retaliation"],
+      "driver_priors": {
+        "written_discovery_rounds": {"min": 1, "likely": 2, "max": 3},
+        "esi_custodians": {"min": 2, "likely": 4, "max": 8},
+        "num_depositions": {"min": 3, "likely": 5, "max": 8},
+        "num_experts": {"min": 0, "likely": 1, "max": 2},
+        "num_dispositive_motions": {"min": 1, "likely": 1, "max": 1},
+        "trial_days": {"min": 3, "likely": 4, "max": 6}
+      },
+      "scenario_probabilities": {"early_resolution": 0.25, "settle_after_discovery": 0.45, "resolved_on_msj": 0.15, "through_trial": 0.15},
+      "liability_prior": 0.35
+    },
+    "le_single_plaintiff_wage_hour": {
+      "label": "Single-plaintiff wage and hour (FLSA or state overtime, misclassification)",
+      "claims": ["flsa_overtime"],
+      "driver_priors": {
+        "written_discovery_rounds": {"min": 1, "likely": 1, "max": 2},
+        "esi_custodians": {"min": 1, "likely": 2, "max": 4},
+        "num_depositions": {"min": 2, "likely": 3, "max": 5},
+        "num_experts": {"min": 0, "likely": 1, "max": 1},
+        "num_dispositive_motions": {"min": 0, "likely": 1, "max": 1},
+        "trial_days": {"min": 2, "likely": 2, "max": 3}
+      },
+      "scenario_probabilities": {"early_resolution": 0.40, "settle_after_discovery": 0.40, "resolved_on_msj": 0.10, "through_trial": 0.10},
+      "liability_prior": 0.45
+    },
+    "le_flsa_collective": {
+      "label": "FLSA collective action",
+      "claims": ["flsa_overtime", "flsa_collective"],
+      "driver_priors": {
+        "written_discovery_rounds": {"min": 2, "likely": 3, "max": 4},
+        "esi_custodians": {"min": 5, "likely": 8, "max": 15},
+        "num_depositions": {"min": 5, "likely": 8, "max": 14},
+        "num_experts": {"min": 1, "likely": 2, "max": 3},
+        "num_dispositive_motions": {"min": 1, "likely": 2, "max": 2},
+        "trial_days": {"min": 4, "likely": 7, "max": 10},
+        "opt_in_count": {"min": 10, "likely": 50, "max": 200}
+      },
+      "scenario_probabilities": {"early_resolution": 0.08, "settle_after_discovery": 0.55, "resolved_on_msj": 0.17, "through_trial": 0.20},
+      "liability_prior": 0.40
+    }
+  },
+  "modifiers": {
+    "individual_supervisor_defendant": {
+      "label": "A supervisor or manager is sued individually",
+      "effects": [{"type": "driver_add", "driver": "num_depositions", "min": 1, "likely": 1, "max": 2}]
+    },
+    "harassment_or_hostile_environment_allegations": {
+      "label": "Harassment or hostile work environment allegations alongside the main claim",
+      "effects": [
+        {"type": "driver_add", "driver": "num_depositions", "min": 1, "likely": 2, "max": 3},
+        {"type": "driver_add", "driver": "esi_custodians", "min": 1, "likely": 2, "max": 4}
+      ]
+    },
+    "arbitration_agreement": {
+      "label": "Signed arbitration agreement that may move the case out of court",
+      "effects": [{"type": "scenario_shift", "deltas": {"early_resolution": 0.10, "through_trial": -0.10}}]
+    },
+    "agency_cause_finding": {
+      "label": "EEOC or state agency issued a cause finding",
+      "effects": [{"type": "liability_likelihood_ratio", "value": 1.8}]
+    },
+    "documented_prior_performance_issues": {
+      "label": "Written performance problems that predate the protected activity",
+      "effects": [{"type": "liability_likelihood_ratio", "value": 0.6}]
+    },
+    "plaintiff_friendly_venue": {
+      "label": "Venue the catalog marks as plaintiff-friendly (for example certain California or New York City courts)",
+      "effects": [{"type": "categorical_set", "driver": "venue_difficulty", "value": "plaintiff_friendly"}]
+    }
+  },
+  "facts": {
+    "employer_headcount": {"kind": "document_fact", "needed_for": "outcome", "question": "How many employees did the employer have in the year of the alleged violation?"},
+    "plaintiff_monthly_compensation": {"kind": "document_fact", "needed_for": "outcome", "question": "What was the employee's monthly pay at separation?"},
+    "back_pay_months_to_trial": {"kind": "assumption", "needed_for": "outcome", "default": 24, "question": "How many months from separation to a likely trial date in this forum?"},
+    "front_pay_months": {"kind": "assumption", "needed_for": "outcome", "default": 12, "question": "What front-pay period should the outcome model assume?"},
+    "mitigation_offset_fraction": {"kind": "assumption", "needed_for": "outcome", "default": 0.3, "question": "Has the employee found new work, and at what pay?"},
+    "flsa_regular_hourly_rate": {"kind": "document_fact", "needed_for": "outcome", "driver": true, "applies_to_claims": ["flsa_overtime", "flsa_collective"], "question": "What was the employee's regular hourly rate?"},
+    "flsa_weekly_unpaid_ot_hours": {"kind": "document_fact", "needed_for": "outcome", "driver": true, "applies_to_claims": ["flsa_overtime", "flsa_collective"], "question": "How many unpaid overtime hours per week are alleged?"},
+    "flsa_weeks_in_lookback": {"kind": "document_fact", "needed_for": "outcome", "driver": true, "applies_to_claims": ["flsa_overtime", "flsa_collective"], "question": "How many workweeks fall in the limitations period (2 or 3 years)?"},
+    "esi_custodians": {"kind": "document_fact", "needed_for": "budget", "driver": true, "question": "Which managers or HR staff hold relevant email and files?"},
+    "opt_in_count": {"kind": "document_fact", "needed_for": "budget", "driver": true, "question": "How many people are in the proposed collective?"},
+    "num_depositions": {"kind": "forecast", "needed_for": "budget", "driver": true, "question": "How many depositions does the responsible attorney expect?"},
+    "num_experts": {"kind": "forecast", "needed_for": "budget", "driver": true, "question": "Which experts are expected on each side?"},
+    "trial_days": {"kind": "forecast", "needed_for": "budget", "driver": true, "question": "How many trial days are expected?"},
+    "written_discovery_rounds": {"kind": "forecast", "needed_for": "budget", "driver": true, "question": "How many rounds of written discovery are expected?"},
+    "num_dispositive_motions": {"kind": "forecast", "needed_for": "budget", "driver": true, "question": "Will the defense move for summary judgment or decertification?"}
+  }
+}

@@ -139,6 +139,7 @@ from .living_budget import (
     DEFAULT_LIVING_BUDGET_TIMELINE,
     run_living_budget_replay,
 )
+from .living_budget_extraction import DEFAULT_ARCHETYPE_CATALOG, run_extraction_eval
 from .matter_link_keys import (
     DEFAULT_MATTER_LINK_POLICY_PATH,
     run_matter_link_key_extraction,
@@ -1910,6 +1911,19 @@ def _parser() -> argparse.ArgumentParser:
     living_budget.add_argument("--template", default=DEFAULT_LIVING_BUDGET_TEMPLATE)
     living_budget.add_argument("--timeline", default=DEFAULT_LIVING_BUDGET_TIMELINE)
     living_budget.add_argument("--out-dir", required=True)
+
+    living_budget_eval = sub.add_parser(
+        "living-budget-extraction-eval",
+        help=(
+            "Score synthetic budget-field extractions against reviewed gold: case type, "
+            "modifiers, per-field accuracy, hallucination, and budget impact."
+        ),
+    )
+    living_budget_eval.add_argument("--gold", required=True)
+    living_budget_eval.add_argument("--prediction", action="append", required=True)
+    living_budget_eval.add_argument("--template", default=DEFAULT_LIVING_BUDGET_TEMPLATE)
+    living_budget_eval.add_argument("--catalog", default=DEFAULT_ARCHETYPE_CATALOG)
+    living_budget_eval.add_argument("--out-dir", required=True)
 
     labor_employment_budget_facts = sub.add_parser(
         "audit-labor-employment-budget-facts",
@@ -5582,6 +5596,33 @@ def main(argv: list[str] | None = None) -> int:
                 return 2
             return 0
 
+        if args.command == "living-budget-extraction-eval":
+            report, run_dir = run_extraction_eval(
+                gold_path=args.gold,
+                prediction_paths=args.prediction,
+                template_path=args.template,
+                catalog_path=args.catalog,
+                out_dir=args.out_dir,
+            )
+            _print(
+                {
+                    "report_id": report["report_id"],
+                    "gold_budget": report["gold_budget"],
+                    "results": [
+                        {
+                            "extraction_id": r["extraction_id"],
+                            "gate_status": r["gate_status"],
+                            "failed_gates": r["failed_gates"],
+                            "hallucinated": r["score"]["counts"]["hallucinated"],
+                            "expected_cost_relative_error": r["expected_cost_relative_error"],
+                        }
+                        for r in report["results"]
+                    ],
+                    "side_effects": report["side_effects"],
+                    "run_dir": str(run_dir),
+                }
+            )
+            return 0
         if args.command == "living-budget-replay":
             report, run_dir = run_living_budget_replay(
                 template_path=args.template,
