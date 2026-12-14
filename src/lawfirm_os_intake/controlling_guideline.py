@@ -339,8 +339,6 @@ class AllowedHoursAnswer(StrictModel):
 
 def load_guideline_pack_registry(path: str | Path) -> GuidelinePackRegistry:
     payload = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
-    if not isinstance(payload, dict):
-        raise ValueError("guideline pack registry must be a mapping")
     return GuidelinePackRegistry.model_validate(payload)
 
 
