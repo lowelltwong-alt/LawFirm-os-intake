@@ -1,0 +1,244 @@
+catalog_id: labor-employment-case-type-catalog
+version: "0.1"
+status: candidate
+candidate_only: true
+canonical: false
+calibrated: false
+contains_real_firm_data: false
+legal_advice: false
+as_of: "2026-12-10"
+review_required: "Licensed L&E attorney review before any classifier output feeds an amount budget."
+
+# Candidate-only catalog of labor and employment case types and the decision
+# tree an LLM classifier follows to place an intake on each axis. It does not
+# define canonical LawFirm OS matter taxonomy, route IDs, or budget drivers.
+# Promotion goes through Semantic Substrate governance. Law summaries are
+# research notes as of the as_of date, not legal advice.
+#
+# Design: a case is NOT one label out of thousands. It is a composite of five
+# independent axes. The classifier picks each axis separately, cites the source
+# span for each pick, and records not_elicited when the documents are silent.
+
+classification_axes:
+  - axis_id: claim_types
+    cardinality: one_or_more
+    note: "Multi-label. Exactly one claim is marked primary (see decision_tree step D)."
+  - axis_id: procedural_vehicle
+    cardinality: exactly_one
+  - axis_id: forum_posture
+    cardinality: exactly_one
+  - axis_id: jurisdiction_overlays
+    cardinality: one_or_more
+    note: "Always includes federal_baseline. Add every state and city overlay whose law is pled or whose work location applies."
+  - axis_id: modifiers
+    cardinality: zero_or_more
+
+# epli_claim_type maps onto the existing 4-level claim_type driver of the
+# epli_employment_defense line in config/budget-driver-taxonomy.v1.json.
+# null means the existing driver has no level for this type yet (a gap to
+# propose, never a silent default).
+claim_types:
+  - {type_id: disc_status, family: discrimination, label: "Disparate treatment (race, sex, religion, national origin, color)", federal_basis: "Title VII; 42 U.S.C. 1981", exhaustion: "EEOC charge for Title VII; none for 1981", fee_shift: true, epli_claim_type: discrimination_retaliation, signals: ["Title VII", "1981", "because of her race", "because of his sex", "disparate treatment", "similarly situated"]}
+  - {type_id: disc_disparate_impact, family: discrimination, label: "Disparate impact of a neutral policy", federal_basis: "Title VII; ADEA", exhaustion: "EEOC charge", fee_shift: true, epli_claim_type: discrimination_retaliation, signals: ["disparate impact", "facially neutral", "adverse impact", "four-fifths", "statistical disparity"]}
+  - {type_id: disc_age, family: discrimination, label: "Age discrimination (40+)", federal_basis: "ADEA", exhaustion: "EEOC charge", fee_shift: true, epli_claim_type: discrimination_retaliation, signals: ["ADEA", "age discrimination", "younger replacement", "OWBPA"]}
+  - {type_id: disc_disability_accommodation, family: discrimination, label: "Disability discrimination and failure to accommodate", federal_basis: "ADA Title I; Rehabilitation Act", exhaustion: "EEOC charge (ADA); none for Rehab Act 504", fee_shift: true, epli_claim_type: discrimination_retaliation, signals: ["ADA", "reasonable accommodation", "interactive process", "disability"]}
+  - {type_id: disc_pregnancy, family: discrimination, label: "Pregnancy, PWFA accommodation, lactation", federal_basis: "PDA; PWFA; PUMP Act", exhaustion: "EEOC charge (PDA, PWFA); none for PUMP", fee_shift: true, epli_claim_type: discrimination_retaliation, signals: ["pregnan", "PWFA", "lactation", "PUMP Act"]}
+  - {type_id: disc_lgbtq, family: discrimination, label: "Sexual orientation and gender identity", federal_basis: "Title VII (Bostock)", exhaustion: "EEOC charge", fee_shift: true, epli_claim_type: discrimination_retaliation, signals: ["sexual orientation", "gender identity", "transgender", "Bostock"]}
+  - {type_id: disc_equal_pay, family: discrimination, label: "Equal pay", federal_basis: "Equal Pay Act; Title VII", exhaustion: "None for EPA", fee_shift: true, epli_claim_type: discrimination_retaliation, signals: ["Equal Pay Act", "paid less than male", "paid less than female", "pay equity"]}
+  - {type_id: disc_genetic, family: discrimination, label: "Genetic information", federal_basis: "GINA", exhaustion: "EEOC charge", fee_shift: true, epli_claim_type: discrimination_retaliation, signals: ["GINA", "genetic information", "family medical history"]}
+  - {type_id: harassment_hostile_env, family: harassment, label: "Hostile work environment", federal_basis: "Title VII; ADA; ADEA", exhaustion: "EEOC charge", fee_shift: true, epli_claim_type: harassment, signals: ["hostile work environment", "severe or pervasive", "harass"]}
+  - {type_id: harassment_quid_pro_quo, family: harassment, label: "Quid pro quo sexual harassment", federal_basis: "Title VII", exhaustion: "EEOC charge", fee_shift: true, epli_claim_type: harassment, signals: ["quid pro quo", "sexual advances", "in exchange for"]}
+  - {type_id: retaliation_discrimination, family: retaliation, label: "Retaliation for opposing discrimination", federal_basis: "Title VII 704(a); ADA; ADEA", exhaustion: "EEOC charge", fee_shift: true, epli_claim_type: discrimination_retaliation, signals: ["retaliat", "protected activity", "after she complained", "after he complained"]}
+  - {type_id: retaliation_wage, family: retaliation, label: "Retaliation for wage complaints", federal_basis: "FLSA 215(a)(3)", exhaustion: "None", fee_shift: true, epli_claim_type: wage_hour, signals: ["215(a)(3)", "complained about overtime", "complained about pay"]}
+  - {type_id: whistleblower_sox_dodd_frank, family: whistleblower, label: "Securities whistleblower", federal_basis: "SOX 806; Dodd-Frank 21F", exhaustion: "OSHA complaint within 180 days (SOX); none (Dodd-Frank, SEC report required)", fee_shift: true, epli_claim_type: null, signals: ["Sarbanes-Oxley", "SOX", "Dodd-Frank", "SEC whistleblower", "shareholder fraud"]}
+  - {type_id: whistleblower_osha_11c, family: whistleblower, label: "OSHA-administered whistleblower statutes", federal_basis: "OSH Act 11(c); STAA; FRSA; ACA; others", exhaustion: "OSHA complaint, as short as 30 days", fee_shift: varies, epli_claim_type: null, signals: ["11(c)", "STAA", "FRSA", "safety complaint", "OSHA complaint"]}
+  - {type_id: whistleblower_false_claims, family: whistleblower, label: "False Claims Act retaliation", federal_basis: "31 U.S.C. 3730(h)", exhaustion: "None", fee_shift: true, epli_claim_type: null, signals: ["False Claims Act", "3730(h)", "qui tam", "Medicare fraud"]}
+  - {type_id: whistleblower_state_public_policy, family: whistleblower, label: "State whistleblower statute", federal_basis: "State law only", exhaustion: "Varies by state", fee_shift: varies, epli_claim_type: null, signals: ["whistleblower act", "1102.5", "Labor Law 740", "CEPA"]}
+  - {type_id: leave_fmla, family: leave, label: "FMLA interference and retaliation", federal_basis: "FMLA", exhaustion: "None", fee_shift: true, epli_claim_type: null, signals: ["FMLA", "medical leave", "serious health condition", "interference"]}
+  - {type_id: leave_userra, family: leave, label: "Military service reemployment", federal_basis: "USERRA", exhaustion: "Optional DOL VETS", fee_shift: true, epli_claim_type: null, signals: ["USERRA", "military leave", "reservist", "deployment"]}
+  - {type_id: wage_overtime, family: wage_hour, label: "Minimum wage and overtime", federal_basis: "FLSA 206, 207", exhaustion: "None", fee_shift: true, epli_claim_type: wage_hour, signals: ["FLSA", "overtime", "minimum wage", "40 hours"]}
+  - {type_id: wage_misclassification_exempt, family: wage_hour, label: "Exempt misclassification", federal_basis: "FLSA 213(a)(1)", exhaustion: "None", fee_shift: true, epli_claim_type: wage_hour, signals: ["misclassified as exempt", "salaried", "executive exemption", "administrative exemption"]}
+  - {type_id: wage_misclassification_contractor, family: wage_hour, label: "Independent contractor misclassification", federal_basis: "FLSA economic reality test", exhaustion: "None", fee_shift: true, epli_claim_type: wage_hour, signals: ["independent contractor", "1099", "gig", "economic reality", "ABC test"]}
+  - {type_id: wage_off_the_clock, family: wage_hour, label: "Off-the-clock, rounding, donning and doffing", federal_basis: "FLSA; Portal-to-Portal Act", exhaustion: "None", fee_shift: true, epli_claim_type: wage_hour, signals: ["off the clock", "rounding", "donning", "doffing", "pre-shift", "security screening"]}
+  - {type_id: wage_tip, family: wage_hour, label: "Tip credit and tip pooling", federal_basis: "FLSA 203(m)", exhaustion: "None", fee_shift: true, epli_claim_type: wage_hour, signals: ["tip credit", "tip pool", "gratuit"]}
+  - {type_id: wage_child_labor, family: wage_hour, label: "Child labor", federal_basis: "FLSA 212", exhaustion: "DOL enforcement only", fee_shift: false, epli_claim_type: null, signals: ["child labor", "minor employee", "hazardous occupation order"]}
+  - {type_id: benefits_erisa_510, family: benefits, label: "ERISA 510 interference and benefit denial", federal_basis: "ERISA 502(a)(1)(B), 510; COBRA", exhaustion: "Plan appeal for benefit claims", fee_shift: discretionary, epli_claim_type: null, signals: ["ERISA", "510", "plan administrator", "COBRA notice", "benefits denial"]}
+  - {type_id: benefits_erisa_fiduciary, family: benefits, label: "ERISA fiduciary class action", federal_basis: "ERISA 502(a)(2), 404", exhaustion: "None", fee_shift: discretionary, epli_claim_type: null, signals: ["fiduciary breach", "401(k)", "excessive fees", "imprudent investment"]}
+  - {type_id: labor_ulp, family: labor_relations, label: "Unfair labor practice", federal_basis: "NLRA 7, 8", exhaustion: "NLRB charge (exclusive forum)", fee_shift: false, epli_claim_type: null, signals: ["NLRB", "unfair labor practice", "concerted activity", "Section 7", "8(a)"]}
+  - {type_id: labor_union_campaign, family: labor_relations, label: "Representation petition, election, bargaining", federal_basis: "NLRA 9", exhaustion: "NLRB", fee_shift: false, epli_claim_type: null, signals: ["RC petition", "union election", "bargaining unit", "recognition"]}
+  - {type_id: labor_lmra_301, family: labor_relations, label: "CBA breach, grievance arbitration, hybrid DFR", federal_basis: "LMRA 301", exhaustion: "Grievance process", fee_shift: false, epli_claim_type: null, signals: ["collective bargaining agreement", "grievance", "duty of fair representation", "301"]}
+  - {type_id: wrongful_term_contract, family: contract_tort, label: "Breach of employment contract or implied contract", federal_basis: "State law only", exhaustion: "None", fee_shift: by_contract, epli_claim_type: wrongful_termination, signals: ["employment agreement", "for cause", "severance", "implied contract", "good faith and fair dealing"]}
+  - {type_id: wrongful_term_public_policy, family: contract_tort, label: "Termination in violation of public policy", federal_basis: "State law only", exhaustion: "None", fee_shift: false, epli_claim_type: wrongful_termination, signals: ["public policy", "Tameny", "wrongful discharge"]}
+  - {type_id: tort_defamation_iied, family: contract_tort, label: "Defamation, IIED, privacy torts", federal_basis: "State law only", exhaustion: "None", fee_shift: false, epli_claim_type: null, signals: ["defamation", "emotional distress", "invasion of privacy", "false light"]}
+  - {type_id: restrictive_covenant, family: restrictive_covenants, label: "Noncompete, non-solicit, confidentiality", federal_basis: "State law only", exhaustion: "None", fee_shift: by_contract, epli_claim_type: null, signals: ["non-compete", "noncompetition", "non-solicit", "restrictive covenant", "garden leave"]}
+  - {type_id: trade_secret, family: restrictive_covenants, label: "Trade secret misappropriation", federal_basis: "DTSA; state UTSA", exhaustion: "None", fee_shift: bad_faith_only, epli_claim_type: null, signals: ["trade secret", "DTSA", "misappropriat", "downloaded files"]}
+  - {type_id: warn_act, family: reductions_in_force, label: "Plant closing and mass layoff notice", federal_basis: "WARN Act; state mini-WARN", exhaustion: "None", fee_shift: true, epli_claim_type: null, signals: ["WARN", "mass layoff", "plant closing", "60 days notice"]}
+  - {type_id: background_check_fcra, family: hiring_privacy, label: "Background check disclosure and adverse action", federal_basis: "FCRA 604, 615", exhaustion: "None", fee_shift: true, epli_claim_type: null, signals: ["FCRA", "background check", "consumer report", "pre-adverse action"]}
+  - {type_id: privacy_biometric, family: hiring_privacy, label: "Biometric, monitoring, wiretap", federal_basis: "State law mostly (BIPA, CIPA)", exhaustion: "None", fee_shift: true, epli_claim_type: null, signals: ["BIPA", "biometric", "fingerprint", "timeclock scan", "recorded calls"]}
+  - {type_id: ai_hiring_tools, family: hiring_privacy, label: "Automated decision tools in hiring", federal_basis: "Title VII disparate impact; state AI laws", exhaustion: "Varies", fee_shift: varies, epli_claim_type: discrimination_retaliation, signals: ["algorithm", "AI screening", "automated employment decision", "resume screening tool"]}
+  - {type_id: immigration_i9, family: compliance, label: "I-9, E-Verify, document abuse", federal_basis: "INA 274A, 274B", exhaustion: "DOJ IER or ICE", fee_shift: false, epli_claim_type: null, signals: ["I-9", "E-Verify", "document abuse", "IER"]}
+  - {type_id: workplace_safety_osha, family: compliance, label: "OSHA citation contest", federal_basis: "OSH Act", exhaustion: "OSHRC", fee_shift: false, epli_claim_type: null, signals: ["citation", "OSHRC", "notice of contest", "serious violation"]}
+  - {type_id: workers_comp_retaliation, family: compliance, label: "Workers' compensation retaliation", federal_basis: "State law only", exhaustion: "Varies", fee_shift: varies, epli_claim_type: wrongful_termination, signals: ["workers' compensation", "comp claim", "work injury"]}
+
+procedural_vehicles:
+  - {vehicle_id: pre_suit_demand, signals: ["demand letter", "pre-litigation", "settlement demand"], budget_direction: small_fixed_block}
+  - {vehicle_id: agency_charge_only, signals: ["charge of discrimination", "EEOC charge no.", "NLRB case no.", "OSHA complaint", "DLSE claim"], budget_direction: agency_response_block}
+  - {vehicle_id: single_plaintiff, signals: ["plaintiff", "individual"], budget_direction: baseline}
+  - {vehicle_id: multi_plaintiff, signals: ["plaintiffs"], budget_direction: premium_per_plaintiff, rule: "2 to 9 named plaintiffs, no class or collective allegations"}
+  - {vehicle_id: rule23_class, signals: ["class action", "Rule 23", "all similarly situated", "class period"], budget_direction: large_premium}
+  - {vehicle_id: flsa_collective, signals: ["collective action", "216(b)", "consent to join", "opt-in"], budget_direction: large_premium}
+  - {vehicle_id: hybrid_class_collective, signals: ["class and collective action"], budget_direction: largest_wage_premium}
+  - {vehicle_id: paga_representative, signals: ["PAGA", "aggrieved employees", "LWDA", "2699"], budget_direction: large_premium, requires_overlay: ca_paga}
+  - {vehicle_id: agency_systemic, signals: ["pattern or practice", "commissioner's charge", "systemic"], budget_direction: large_premium}
+  - {vehicle_id: individual_arbitration, signals: ["AAA", "JAMS", "demand for arbitration", "arbitration agreement"], budget_direction: discovery_discount_forum_fee_premium}
+  - {vehicle_id: mass_arbitration, signals: ["mass arbitration", "hundreds of demands", "batch filing"], budget_direction: separate_model_required}
+  - {vehicle_id: labor_arbitration, signals: ["grievance arbitration", "FMCS panel", "CBA arbitration"], budget_direction: short_hearing_block}
+
+forum_postures:
+  - agency_only
+  - state_court
+  - federal_court
+  - removed_to_federal
+  - individual_arbitration
+  - mass_arbitration
+  - labor_arbitration
+  - nlrb_proceeding
+
+jurisdiction_overlays:
+  - {overlay_id: federal_baseline, jurisdiction: US, applies_when: "always"}
+  - {overlay_id: state_default, jurisdiction: "any state without its own overlay", applies_when: "work location in a state not listed below"}
+  - {overlay_id: state_default_employer_friendly, jurisdiction: "TX, FL, GA and similar", applies_when: "work location there", budget_direction: discount}
+  # California
+  - {overlay_id: ca_feha, jurisdiction: CA, applies_when: "discrimination, harassment or retaliation claim; employer 5+ (harassment 1+)", budget_direction: premium, notes: "Uncapped compensatory and punitive; one-way fee shift; individual harasser liability; 3 years to file with CRD"}
+  - {overlay_id: ca_wage_labor_code, jurisdiction: CA, applies_when: "any wage claim for CA work", budget_direction: premium, notes: "Daily OT, meal and rest premiums, 226 wage statements, 203 waiting time, 2802 reimbursement"}
+  - {overlay_id: ca_ucl_17200, jurisdiction: CA, applies_when: "UCL pled with wage claims", budget_direction: premium, notes: "4-year lookback"}
+  - {overlay_id: ca_paga, jurisdiction: CA, applies_when: "LWDA notice or PAGA cause of action", budget_direction: large_premium, notes: "2024 reform: 1-year personal standing, 15%/30% penalty caps with cure, court may limit scope; Adolph v. Uber two-track"}
+  - {overlay_id: ca_berman, jurisdiction: CA, applies_when: "Labor Commissioner claim", budget_direction: small_block_with_appeal_fee_risk}
+  - {overlay_id: ca_whistleblower_1102_5, jurisdiction: CA, applies_when: "report of unlawful conduct", budget_direction: premium, notes: "Contributing-factor standard (Lawson v. PPG); $10,000 penalty per violation"}
+  - {overlay_id: ca_cfra_pdl, jurisdiction: CA, applies_when: "leave claim, employer 5+", budget_direction: premium}
+  - {overlay_id: ca_equal_pay, jurisdiction: CA, applies_when: "pay comparison claim", budget_direction: premium, notes: "SB 642 (2026) recovery up to 6 years"}
+  - {overlay_id: ca_misclassification_abc, jurisdiction: CA, applies_when: "contractor classification", budget_direction: premium}
+  - {overlay_id: ca_noncompete_16600, jurisdiction: CA, applies_when: "any noncompete involving a CA worker", budget_direction: premium_for_employer_enforcement, notes: "Void; 16600.5 private action with fees"}
+  - {overlay_id: ca_stay_or_pay, jurisdiction: CA, applies_when: "repayment clause signed on or after 2026-01-01", notes: "AB 692; greater of actual or $5,000 plus fees"}
+  - {overlay_id: ca_judgment_penalty, jurisdiction: CA, applies_when: "unpaid wage judgment over 180 days", notes: "SB 261; up to 3x"}
+  - {overlay_id: ca_sexual_assault_revival, jurisdiction: CA, applies_when: "time-barred sexual assault allegations", notes: "AB 250 window to 2027-12-31"}
+  - {overlay_id: ca_warn, jurisdiction: CA, applies_when: "layoff of 50+ at employer with 75+"}
+  - {overlay_id: ca_privacy_cipa_ccpa, jurisdiction: CA, applies_when: "recording, monitoring, employee data"}
+  - {overlay_id: ca_local_ordinances, jurisdiction: "CA cities", applies_when: "LA, SF or other city ordinance pled"}
+  - {overlay_id: ca_arbitration_fee_forfeiture, jurisdiction: CA, applies_when: "arbitration with late fee payment", notes: "CCP 1281.97-.98; Hohenshelt (2025) allows relief for some good-faith late payments; route to attorney review"}
+  # New York
+  - {overlay_id: ny_shrl, jurisdiction: NY, applies_when: "discrimination, harassment or retaliation claim; any employer", budget_direction: premium, notes: "3-year filing; no severe-or-pervasive requirement; election of remedies with DHR"}
+  - {overlay_id: ny_shrl_disparate_impact, jurisdiction: NY, applies_when: "neutral-policy claim for conduct on or after 2025-12-19", budget_direction: premium}
+  - {overlay_id: ny_labor_law_wage, jurisdiction: NY, applies_when: "any wage claim for NY work", budget_direction: large_premium, notes: "6-year lookback; 100% liquidated"}
+  - {overlay_id: ny_pay_frequency_191, jurisdiction: NY, applies_when: "manual workers paid less often than weekly", notes: "2025 amendment limits first violations to lost interest"}
+  - {overlay_id: ny_wtpa, jurisdiction: NY, applies_when: "missing wage notices or statements", notes: "Up to $5,000 each; federal standing contested"}
+  - {overlay_id: ny_whistleblower_740, jurisdiction: NY, applies_when: "report of violation or danger"}
+  - {overlay_id: ny_freelance, jurisdiction: NY, applies_when: "freelancer nonpayment", notes: "State and NYC acts; double damages and fees"}
+  - {overlay_id: ny_warn, jurisdiction: NY, applies_when: "layoff of 25+ at employer with 50+", notes: "90 days notice"}
+  - {overlay_id: ny_stay_or_pay, jurisdiction: NY, applies_when: "repayment clause signed on or after 2027-02-13"}
+  - {overlay_id: nyc_hrl, jurisdiction: NYC, applies_when: "work in NYC; employer 4+ (harassment 1+)", budget_direction: large_premium, notes: "Treated-less-well standard; uncapped punitive; individual liability; SJ rarely granted"}
+  - {overlay_id: nyc_hrl_extra_classes, jurisdiction: NYC, applies_when: "caregiver, credit, salary history, height/weight, arrest/conviction"}
+  - {overlay_id: nyc_aedt, jurisdiction: NYC, applies_when: "automated hiring tool used for NYC roles"}
+  - {overlay_id: nyc_esta, jurisdiction: NYC, applies_when: "sick and safe leave claim", notes: "Private right; 2-year filing; amended 2026-02-22"}
+  - {overlay_id: nyc_fair_workweek, jurisdiction: NYC, applies_when: "fast food or retail scheduling"}
+  # Other high-variance jurisdictions
+  - {overlay_id: il_bipa, jurisdiction: IL, applies_when: "biometric collection", budget_direction: large_premium}
+  - {overlay_id: il_wage_penalty_5pct, jurisdiction: IL, applies_when: "wage claim", budget_direction: premium}
+  - {overlay_id: il_hra_ai, jurisdiction: IL, applies_when: "AI used in employment decisions on or after 2026-01-01"}
+  - {overlay_id: il_noncompete_threshold, jurisdiction: IL, applies_when: "noncompete for worker under the earnings threshold"}
+  - {overlay_id: nj_lad, jurisdiction: NJ, applies_when: "discrimination claim; any employer", budget_direction: premium}
+  - {overlay_id: nj_cepa, jurisdiction: NJ, applies_when: "whistleblower claim", budget_direction: premium}
+  - {overlay_id: nj_wage_theft, jurisdiction: NJ, applies_when: "wage claim", budget_direction: premium, notes: "6-year lookback; 200% liquidated"}
+  - {overlay_id: nj_warn_severance, jurisdiction: NJ, applies_when: "mass layoff", notes: "Mandatory severance"}
+  - {overlay_id: ma_wage_act_treble, jurisdiction: MA, applies_when: "any wage claim including late final pay", budget_direction: large_premium}
+  - {overlay_id: ma_151b, jurisdiction: MA, applies_when: "discrimination claim"}
+  - {overlay_id: ma_noncompete_act, jurisdiction: MA, applies_when: "noncompete signed after 2018-10-01"}
+  - {overlay_id: wa_pay_transparency, jurisdiction: WA, applies_when: "job posting without pay range", budget_direction: premium}
+  - {overlay_id: wa_wage_double, jurisdiction: WA, applies_when: "willful wage withholding"}
+  - {overlay_id: wa_noncompete_ban_2027, jurisdiction: WA, applies_when: "noncompete enforced on or after 2027-06-30"}
+  - {overlay_id: co_cada_powr, jurisdiction: CO, applies_when: "discrimination or harassment claim", budget_direction: premium}
+  - {overlay_id: co_wage_penalty, jurisdiction: CO, applies_when: "wage claim"}
+  - {overlay_id: co_pay_transparency, jurisdiction: CO, applies_when: "job posting or promotion notice"}
+  - {overlay_id: dc_hra, jurisdiction: DC, applies_when: "discrimination claim", budget_direction: premium}
+  - {overlay_id: dc_wage_liquidated, jurisdiction: DC, applies_when: "wage claim", budget_direction: premium}
+  - {overlay_id: dc_noncompete_threshold, jurisdiction: DC, applies_when: "noncompete below the earnings threshold"}
+  - {overlay_id: mn_noncompete_ban, jurisdiction: MN, applies_when: "any noncompete"}
+  - {overlay_id: mn_hra, jurisdiction: MN, applies_when: "discrimination claim"}
+  - {overlay_id: mn_wage_theft, jurisdiction: MN, applies_when: "wage claim"}
+  - {overlay_id: or_penalty_wages, jurisdiction: OR, applies_when: "wage claim"}
+  - {overlay_id: pa_pmwa, jurisdiction: PA, applies_when: "wage claim"}
+  - {overlay_id: phl_fair_workweek, jurisdiction: "Philadelphia", applies_when: "retail, food or hospitality scheduling"}
+  - {overlay_id: va_pay_transparency, jurisdiction: VA, applies_when: "job posting on or after 2026-07-01"}
+  - {overlay_id: va_hra, jurisdiction: VA, applies_when: "discrimination claim"}
+  - {overlay_id: ct_cfepa, jurisdiction: CT, applies_when: "discrimination claim; employer 3+"}
+  - {overlay_id: mt_wdea, jurisdiction: MT, applies_when: "any termination after probation", notes: "Not at-will; good cause required"}
+  - {overlay_id: pr_act_80, jurisdiction: PR, applies_when: "termination without just cause", notes: "Mandatory severance"}
+
+# existing_driver names a driver on the epli_employment_defense line of
+# config/budget-driver-taxonomy.v1.json. proposed_driver is a candidate only.
+modifiers:
+  - {modifier_id: plaintiff_structure, existing_driver: plaintiff_structure}
+  - {modifier_id: claim_family, existing_driver: claim_type}
+  - {modifier_id: admin_posture, existing_driver: admin_posture}
+  - {modifier_id: comparator_witness_volume, existing_driver: comparator_witness_volume}
+  - {modifier_id: esi_volume, existing_driver: esi_volume}
+  - {modifier_id: expert_need, existing_driver: expert_need}
+  - {modifier_id: punitive_exposure, existing_driver: punitive_exposure}
+  - {modifier_id: fee_shift_exposure, proposed_driver: true, direction: premium}
+  - {modifier_id: paga_posture, proposed_driver: true, direction: premium}
+  - {modifier_id: arbitration_posture, proposed_driver: true, direction: "discount individual; large premium mass"}
+  - {modifier_id: injunctive_phase, proposed_driver: true, direction: front_loaded_premium}
+  - {modifier_id: individual_defendant_count, proposed_driver: true, direction: premium}
+  - {modifier_id: joint_employer_structure, proposed_driver: true, direction: premium}
+  - {modifier_id: cba_posture, proposed_driver: true, direction: often_discount}
+  - {modifier_id: lookback_years, proposed_driver: true, direction: premium}
+  - {modifier_id: jurisdiction_overlay, proposed_driver: true, direction: "premium CA, NYC, NJ, IL, MA; discount employer-friendly"}
+  - {modifier_id: revival_window, proposed_driver: true, direction: premium}
+
+# Ordered steps. Every step emits source-span citations or not_elicited.
+# The full prose version is docs/poc/LABOR_EMPLOYMENT_CASE_TYPE_DECISION_TREE.md.
+decision_tree:
+  - step_id: A_scope
+    question: "Does the dispute arise from an employment, applicant, contractor-classification, union, or benefits relationship?"
+    if_no: route_out_of_labor_employment
+    if_unclear: human_review
+  - step_id: B_representation
+    question: "Who would the firm represent: employer, individual manager, insurer, or employee?"
+    output_axis: modifiers
+    human_confirmation_required: true
+  - step_id: C_forum_and_vehicle
+    question: "What is the latest filed document (demand, charge, complaint, arbitration demand, grievance) and does it plead class, collective, PAGA, or systemic allegations?"
+    output_axis: [forum_posture, procedural_vehicle]
+    rules:
+      - "PAGA vehicle requires CA work location; otherwise flag a conflict for review."
+      - "2-9 named plaintiffs without class language is multi_plaintiff; 10+ without class language goes to human review."
+      - "If an arbitration agreement exists, record it even when the case is in court (motion to compel phase)."
+  - step_id: D_claim_types
+    question: "Map each count or threatened claim to a claim type using signals, then apply disambiguation."
+    output_axis: claim_types
+    disambiguation:
+      - "Retaliation: complaint about discrimination -> retaliation_discrimination; about pay -> retaliation_wage; to a government agency about fraud or safety -> the matching whistleblower type; group complaint about working conditions with no protected trait -> labor_ulp."
+      - "Termination with no protected trait or statute -> wrongful_term_contract if a written agreement exists, else wrongful_term_public_policy."
+      - "Leave denial plus disability -> both leave_fmla and disc_disability_accommodation."
+      - "Pay gap by sex -> disc_equal_pay; by other protected trait -> disc_status."
+      - "AI or algorithmic screening -> ai_hiring_tools plus disc_disparate_impact."
+      - "Union-represented employee with a contract claim -> labor_lmra_301 (preemption check)."
+    primary_rule: "If the vehicle is class, collective, PAGA or systemic, primary is the claim the group is defined by. Otherwise primary is the claim needing the broadest discovery; ties go to the first count pled."
+  - step_id: E_jurisdiction_overlays
+    question: "Where did the employee work, which state and city laws are pled, and where is the case venued?"
+    output_axis: jurisdiction_overlays
+    rules:
+      - "Always add federal_baseline."
+      - "Add every overlay whose applies_when matches the work location or pleaded statute, not only the venue state."
+      - "NYC overlays require NYC work location; Buffalo or Albany gets ny_* only."
+      - "Multi-state classes get one overlay set per state in the class."
+  - step_id: F_modifiers
+    question: "Extract each modifier level with a source span."
+    output_axis: modifiers
+    rules:
+      - "fee_shift_exposure is true when any selected claim type or overlay has fee_shift true."
+      - "Any modifier the documents do not support is not_elicited with an assumption note."
+  - step_id: G_fail_closed
+    question: "Are matter family, representation posture and principal party roles confirmed by a human?"
+    if_no: hours_only_or_broad_range
+    note: "No amount budget without human confirmation, per config/labor-employment-budget-fact-needs.yaml."
