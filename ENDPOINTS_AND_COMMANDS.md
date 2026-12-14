@@ -200,6 +200,22 @@ human-review-only facts keep the budget readiness state at
 submit a budget, clear conflicts, open a matter, write Lake/SQLite records,
 perform external writes, or learn from corrections.
 
+### Score controlling-guideline selection
+
+```bash
+python -m lawfirm_os_intake eval-controlling-guideline
+python -m lawfirm_os_intake eval-controlling-guideline \
+  --predictions examples/synthetic/controlling-guideline/controlling-guideline-eval.pred-plausible-paragraph.json
+```
+
+Prints a JSON report to stdout and writes nothing. Without `--predictions` it scores
+the deterministic resolver against the three-matter synthetic eval; with it, it
+scores an answer file in the same format. Rule selection (pack, revision, clause, or
+a justified hold) is scored separately from arithmetic, and a number backed by the
+wrong pack earns no arithmetic credit. Exit code 0 when every case passes, 2
+otherwise. See `docs/controlling-guideline-selection.md`. No model call, no budget
+amount, no submission, no external write.
+
 ### Audit ignored public-data cache
 
 ```bash

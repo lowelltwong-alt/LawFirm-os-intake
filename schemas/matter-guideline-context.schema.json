@@ -1,0 +1,81 @@
+{
+  "$defs": {
+    "MatterFact": {
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        },
+        "status": {
+          "default": "unknown",
+          "enum": [
+            "human_confirmed",
+            "observed_unverified",
+            "unknown"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "title": "MatterFact",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The matter facts that scope guideline selection, each with its review status.",
+  "properties": {
+    "matter_id": {
+      "title": "Matter Id",
+      "type": "string"
+    },
+    "carrier": {
+      "$ref": "#/$defs/MatterFact"
+    },
+    "client": {
+      "$ref": "#/$defs/MatterFact"
+    },
+    "program": {
+      "$ref": "#/$defs/MatterFact"
+    },
+    "jurisdiction": {
+      "$ref": "#/$defs/MatterFact"
+    },
+    "line_of_business": {
+      "$ref": "#/$defs/MatterFact"
+    },
+    "dates": {
+      "additionalProperties": {
+        "$ref": "#/$defs/MatterFact"
+      },
+      "propertyNames": {
+        "enum": [
+          "assignment_date",
+          "date_of_loss",
+          "service_date"
+        ]
+      },
+      "title": "Dates",
+      "type": "object"
+    },
+    "data_scope": {
+      "const": "synthetic_only",
+      "default": "synthetic_only",
+      "title": "Data Scope",
+      "type": "string"
+    }
+  },
+  "required": [
+    "matter_id"
+  ],
+  "title": "MatterGuidelineContext",
+  "type": "object"
+}

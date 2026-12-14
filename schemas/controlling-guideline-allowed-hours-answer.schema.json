@@ -1,0 +1,219 @@
+{
+  "$defs": {
+    "ClauseRef": {
+      "additionalProperties": false,
+      "description": "Where a rule lives in its source guideline document.",
+      "properties": {
+        "section": {
+          "title": "Section",
+          "type": "string"
+        },
+        "paragraph": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Paragraph"
+        },
+        "quote": {
+          "title": "Quote",
+          "type": "string"
+        }
+      },
+      "required": [
+        "section",
+        "quote"
+      ],
+      "title": "ClauseRef",
+      "type": "object"
+    },
+    "GuidelineReviewItem": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "blocking": {
+          "title": "Blocking",
+          "type": "boolean"
+        },
+        "layer": {
+          "anyOf": [
+            {
+              "enum": [
+                "matter_instruction",
+                "client_ocg",
+                "carrier_guideline",
+                "firm_default"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Layer"
+        },
+        "detail": {
+          "title": "Detail",
+          "type": "string"
+        },
+        "question_for_reviewer": {
+          "title": "Question For Reviewer",
+          "type": "string"
+        },
+        "candidate_pack_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Candidate Pack Ids",
+          "type": "array"
+        },
+        "rule_key": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rule Key"
+        }
+      },
+      "required": [
+        "code",
+        "blocking",
+        "detail",
+        "question_for_reviewer"
+      ],
+      "title": "GuidelineReviewItem",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Answer to: how many of these planned hours does the controlling rule allow?",
+  "properties": {
+    "matter_id": {
+      "title": "Matter Id",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "answered",
+        "answered_no_cap_stated",
+        "hold_for_human_review"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "task_id": {
+      "title": "Task Id",
+      "type": "string"
+    },
+    "role": {
+      "title": "Role",
+      "type": "string"
+    },
+    "planned_hours": {
+      "minimum": 0,
+      "title": "Planned Hours",
+      "type": "number"
+    },
+    "allowed_hours": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Allowed Hours"
+    },
+    "excess_hours": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Excess Hours"
+    },
+    "cap_hours": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Cap Hours"
+    },
+    "pack_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Pack Id"
+    },
+    "revision": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Revision"
+    },
+    "clause": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ClauseRef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "review_items": {
+      "items": {
+        "$ref": "#/$defs/GuidelineReviewItem"
+      },
+      "title": "Review Items",
+      "type": "array"
+    }
+  },
+  "required": [
+    "matter_id",
+    "status",
+    "task_id",
+    "role",
+    "planned_hours"
+  ],
+  "title": "AllowedHoursAnswer",
+  "type": "object"
+}

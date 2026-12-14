@@ -1,0 +1,194 @@
+registry_id: synthetic-guideline-pack-registry
+version: "0.1"
+status: candidate
+data_scope: synthetic_only
+contains_real_carrier_guidelines: false
+
+# SYNTHETIC ONLY. Invented carriers, programs, clients, revisions, and clause text.
+# This registry exists to prove controlling-guideline selection: one carrier with two
+# programs, two revisions of one program split by effective date, a program supplement,
+# a client outside-counsel guideline, and a matter-specific instruction.
+# It is not a real guideline, not platform canon, and not submission authority.
+
+packs:
+  # Harbor Point, EPLI panel program, earlier revision.
+  - pack_id: harbor-point-epli-panel-2025-1
+    layer: carrier_guideline
+    payer_id: synthetic-carrier-a
+    payer_name: Harbor Point Insurance
+    program: epli-panel
+    revision: "2025.1"
+    effective_from: "2025-01-01"
+    effective_to: "2026-06-30"
+    effective_date_status: verified
+    anchor_date_kind: assignment_date
+    approval_status: human_approved
+    source_document_ref: synthetic://guidelines/harbor-point/epli-panel/2025.1
+    rules:
+      - rule_id: hp-panel-2025-1-depo-prep
+        rule_key: "task_role_hour_cap:L330:senior_associate"
+        rule_type: task_role_hour_cap
+        value: 24
+        unit: hours
+        clause:
+          section: "4.2"
+          paragraph: "b"
+          quote: "Deposition preparation by a senior associate is limited to 24 hours per matter without prior approval."
+      - rule_id: hp-panel-2025-1-research
+        rule_key: "task_role_hour_cap:L120:associate"
+        rule_type: task_role_hour_cap
+        value: 60
+        unit: hours
+        clause:
+          section: "3.1"
+          paragraph: "a"
+          quote: "Legal research by an associate is limited to 60 hours per matter without prior approval."
+
+  # Harbor Point, EPLI panel program, later revision. Tighter deposition cap.
+  - pack_id: harbor-point-epli-panel-2026-2
+    layer: carrier_guideline
+    payer_id: synthetic-carrier-a
+    payer_name: Harbor Point Insurance
+    program: epli-panel
+    revision: "2026.2"
+    effective_from: "2026-07-01"
+    effective_date_status: verified
+    anchor_date_kind: assignment_date
+    approval_status: human_approved
+    supersedes: [harbor-point-epli-panel-2025-1]
+    source_document_ref: synthetic://guidelines/harbor-point/epli-panel/2026.2
+    rules:
+      - rule_id: hp-panel-2026-2-depo-prep
+        rule_key: "task_role_hour_cap:L330:senior_associate"
+        rule_type: task_role_hour_cap
+        value: 18
+        unit: hours
+        clause:
+          section: "4.2"
+          paragraph: "b"
+          quote: "Deposition preparation by a senior associate is limited to 18 hours per matter without prior approval."
+      - rule_id: hp-panel-2026-2-research
+        rule_key: "task_role_hour_cap:L120:associate"
+        rule_type: task_role_hour_cap
+        value: 40
+        unit: hours
+        clause:
+          section: "3.1"
+          paragraph: "a"
+          quote: "Legal research by an associate is limited to 40 hours per matter without prior approval."
+
+  # Harbor Point, small-employer program. Same carrier, different program, different cap.
+  - pack_id: harbor-point-small-employer-2026-1
+    layer: carrier_guideline
+    payer_id: synthetic-carrier-a
+    payer_name: Harbor Point Insurance
+    program: small-employer
+    revision: "2026.1"
+    effective_from: "2026-01-01"
+    effective_date_status: verified
+    anchor_date_kind: assignment_date
+    approval_status: human_approved
+    source_document_ref: synthetic://guidelines/harbor-point/small-employer/2026.1
+    rules:
+      - rule_id: hp-sme-2026-1-depo-prep
+        rule_key: "task_role_hour_cap:L330:senior_associate"
+        rule_type: task_role_hour_cap
+        value: 12
+        unit: hours
+        clause:
+          section: "2.4"
+          paragraph: "c"
+          quote: "Small-employer program: deposition preparation by a senior associate is limited to 12 hours per matter."
+
+  # Declared supplement to the small-employer program for one jurisdiction.
+  - pack_id: harbor-point-small-employer-ca-addendum-2026-1
+    layer: carrier_guideline
+    payer_id: synthetic-carrier-a
+    payer_name: Harbor Point Insurance
+    program: small-employer
+    jurisdictions: [CA]
+    revision: "2026.1-CA"
+    effective_from: "2026-01-01"
+    effective_date_status: verified
+    anchor_date_kind: assignment_date
+    approval_status: human_approved
+    supplements: harbor-point-small-employer-2026-1
+    source_document_ref: synthetic://guidelines/harbor-point/small-employer/2026.1-ca-addendum
+    rules:
+      - rule_id: hp-sme-ca-2026-1-depo-prep
+        rule_key: "task_role_hour_cap:L330:senior_associate"
+        rule_type: task_role_hour_cap
+        value: 16
+        unit: hours
+        clause:
+          section: "CA-1"
+          paragraph: "a"
+          quote: "California matters: the deposition preparation limit in section 2.4(c) is raised to 16 hours."
+
+  # An announced revision nobody has approved yet. Its verified start date is in the
+  # future for the eval matters, so it neither controls nor blocks them. A matter dated
+  # inside its window is held until someone approves or rejects it.
+  - pack_id: harbor-point-small-employer-2027-draft
+    layer: carrier_guideline
+    payer_id: synthetic-carrier-a
+    payer_name: Harbor Point Insurance
+    program: small-employer
+    revision: "2027.0-draft"
+    effective_from: "2027-01-01"
+    effective_date_status: verified
+    anchor_date_kind: assignment_date
+    approval_status: pending_review
+    source_document_ref: synthetic://guidelines/harbor-point/small-employer/2027.0-draft
+    rules:
+      - rule_id: hp-sme-2027-draft-depo-prep
+        rule_key: "task_role_hour_cap:L330:senior_associate"
+        rule_type: task_role_hour_cap
+        value: 8
+        unit: hours
+        clause:
+          section: "2.4"
+          paragraph: "c"
+          quote: "Draft: deposition preparation by a senior associate is limited to 8 hours per matter."
+
+  # Client outside-counsel guideline. Outranks the carrier guideline rule by rule.
+  - pack_id: northgate-logistics-ocg-2026-1
+    layer: client_ocg
+    payer_id: synthetic-client-northgate
+    payer_name: Northgate Logistics
+    revision: "2026.1"
+    effective_from: "2026-01-01"
+    effective_date_status: verified
+    anchor_date_kind: assignment_date
+    approval_status: human_approved
+    source_document_ref: synthetic://guidelines/northgate-logistics/ocg/2026.1
+    rules:
+      - rule_id: northgate-2026-1-depo-prep
+        rule_key: "task_role_hour_cap:L330:senior_associate"
+        rule_type: task_role_hour_cap
+        value: 20
+        unit: hours
+        clause:
+          section: "7"
+          paragraph: "3"
+          quote: "Outside counsel may bill no more than 20 senior-associate hours preparing for depositions."
+
+  # Matter-specific written instruction. Highest precedence, one matter only.
+  - pack_id: instruction-synthetic-matter-layered-001
+    layer: matter_instruction
+    payer_id: synthetic-matter-layered-001
+    revision: "2026-09-02"
+    effective_from: "2026-09-02"
+    effective_date_status: verified
+    anchor_date_kind: service_date
+    approval_status: human_approved
+    source_document_ref: synthetic://instructions/synthetic-matter-layered-001/2026-09-02
+    rules:
+      - rule_id: instruction-layered-001-research
+        rule_key: "task_role_hour_cap:L120:associate"
+        rule_type: task_role_hour_cap
+        value: 25
+        unit: hours
+        clause:
+          section: "Adjuster letter"
+          paragraph: "2"
+          quote: "For this matter, associate research is approved up to 25 hours."

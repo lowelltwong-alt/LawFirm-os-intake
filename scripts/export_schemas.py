@@ -23,6 +23,17 @@ from lawfirm_os_intake.lessons import (  # noqa: E402
     LessonDisclosureRequest,
     LessonIR,
 )
+from lawfirm_os_intake.controlling_guideline import (  # noqa: E402
+    AllowedHoursAnswer,
+    ControllingGuidelineDecision,
+    GuidelinePackRegistry,
+    MatterGuidelineContext,
+)
+from lawfirm_os_intake.controlling_guideline_eval import (  # noqa: E402
+    ControllingGuidelineEvalReport,
+    ControllingGuidelineEvalSet,
+    ControllingGuidelinePredictionSet,
+)
 from lawfirm_os_intake.outbox import CrossingProof, CrossingRequest  # noqa: E402
 from lawfirm_os_intake.models import (  # noqa: E402
     ConditionComparisonCheck,
@@ -1311,6 +1322,13 @@ MODELS = {
     "applied-driver-effect.schema.json": AppliedDriverEffect,
     "learning-loop-hostile-sweep-report.schema.json": LearningLoopHostileSweepReport,
     "learning-loop-delivery-packet.schema.json": LearningLoopDeliveryPacket,
+    "guideline-pack-registry.schema.json": GuidelinePackRegistry,
+    "matter-guideline-context.schema.json": MatterGuidelineContext,
+    "controlling-guideline-decision.schema.json": ControllingGuidelineDecision,
+    "controlling-guideline-allowed-hours-answer.schema.json": AllowedHoursAnswer,
+    "controlling-guideline-eval-set.schema.json": ControllingGuidelineEvalSet,
+    "controlling-guideline-prediction-set.schema.json": ControllingGuidelinePredictionSet,
+    "controlling-guideline-eval-report.schema.json": ControllingGuidelineEvalReport,
 }
 
 

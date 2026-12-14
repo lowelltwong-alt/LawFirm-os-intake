@@ -10,6 +10,10 @@ as local candidate slices.
 promotion runs through the owning sibling repo. Builds on
 `docs/driver-based-budget-model-design.md`.
 
+> **Selection comes first (2026-12-14):** which pack controls a matter (program,
+> revision in force, stacked client and matter-level rules) is decided by
+> `docs/controlling-guideline-selection.md` before any rule here is applied.
+
 ## The architectural decision (read first)
 
 Carrier guidelines must be able to **change the math**, but the proposal math must stay

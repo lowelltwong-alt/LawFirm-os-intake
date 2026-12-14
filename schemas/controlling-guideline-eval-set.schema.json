@@ -1,0 +1,276 @@
+{
+  "$defs": {
+    "AllowedHoursQuestion": {
+      "additionalProperties": false,
+      "properties": {
+        "task_id": {
+          "title": "Task Id",
+          "type": "string"
+        },
+        "role": {
+          "title": "Role",
+          "type": "string"
+        },
+        "planned_hours": {
+          "minimum": 0,
+          "title": "Planned Hours",
+          "type": "number"
+        },
+        "prompt": {
+          "title": "Prompt",
+          "type": "string"
+        }
+      },
+      "required": [
+        "task_id",
+        "role",
+        "planned_hours",
+        "prompt"
+      ],
+      "title": "AllowedHoursQuestion",
+      "type": "object"
+    },
+    "ControllingGuidelineEvalCase": {
+      "additionalProperties": false,
+      "properties": {
+        "case_id": {
+          "title": "Case Id",
+          "type": "string"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "matter": {
+          "$ref": "#/$defs/MatterGuidelineContext"
+        },
+        "question": {
+          "$ref": "#/$defs/AllowedHoursQuestion"
+        },
+        "expected": {
+          "$ref": "#/$defs/ExpectedControllingAnswer"
+        }
+      },
+      "required": [
+        "case_id",
+        "description",
+        "matter",
+        "question",
+        "expected"
+      ],
+      "title": "ControllingGuidelineEvalCase",
+      "type": "object"
+    },
+    "ExpectedControllingAnswer": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "enum": [
+            "answered",
+            "hold_for_human_review"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "pack_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pack Id"
+        },
+        "revision": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Revision"
+        },
+        "clause_section": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Clause Section"
+        },
+        "clause_paragraph": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Clause Paragraph"
+        },
+        "allowed_hours": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Allowed Hours"
+        },
+        "required_review_codes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Required Review Codes",
+          "type": "array"
+        },
+        "why": {
+          "title": "Why",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "why"
+      ],
+      "title": "ExpectedControllingAnswer",
+      "type": "object"
+    },
+    "MatterFact": {
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        },
+        "status": {
+          "default": "unknown",
+          "enum": [
+            "human_confirmed",
+            "observed_unverified",
+            "unknown"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "title": "MatterFact",
+      "type": "object"
+    },
+    "MatterGuidelineContext": {
+      "additionalProperties": false,
+      "description": "The matter facts that scope guideline selection, each with its review status.",
+      "properties": {
+        "matter_id": {
+          "title": "Matter Id",
+          "type": "string"
+        },
+        "carrier": {
+          "$ref": "#/$defs/MatterFact"
+        },
+        "client": {
+          "$ref": "#/$defs/MatterFact"
+        },
+        "program": {
+          "$ref": "#/$defs/MatterFact"
+        },
+        "jurisdiction": {
+          "$ref": "#/$defs/MatterFact"
+        },
+        "line_of_business": {
+          "$ref": "#/$defs/MatterFact"
+        },
+        "dates": {
+          "additionalProperties": {
+            "$ref": "#/$defs/MatterFact"
+          },
+          "propertyNames": {
+            "enum": [
+              "assignment_date",
+              "date_of_loss",
+              "service_date"
+            ]
+          },
+          "title": "Dates",
+          "type": "object"
+        },
+        "data_scope": {
+          "const": "synthetic_only",
+          "default": "synthetic_only",
+          "title": "Data Scope",
+          "type": "string"
+        }
+      },
+      "required": [
+        "matter_id"
+      ],
+      "title": "MatterGuidelineContext",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "eval_set_id": {
+      "title": "Eval Set Id",
+      "type": "string"
+    },
+    "version": {
+      "title": "Version",
+      "type": "string"
+    },
+    "status": {
+      "const": "candidate",
+      "default": "candidate",
+      "title": "Status",
+      "type": "string"
+    },
+    "data_scope": {
+      "const": "synthetic_only",
+      "default": "synthetic_only",
+      "title": "Data Scope",
+      "type": "string"
+    },
+    "registry_ref": {
+      "title": "Registry Ref",
+      "type": "string"
+    },
+    "cases": {
+      "items": {
+        "$ref": "#/$defs/ControllingGuidelineEvalCase"
+      },
+      "title": "Cases",
+      "type": "array"
+    }
+  },
+  "required": [
+    "eval_set_id",
+    "version",
+    "registry_ref",
+    "cases"
+  ],
+  "title": "ControllingGuidelineEvalSet",
+  "type": "object"
+}

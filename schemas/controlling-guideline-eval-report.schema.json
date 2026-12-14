@@ -1,0 +1,154 @@
+{
+  "$defs": {
+    "ControllingGuidelineCaseScore": {
+      "additionalProperties": false,
+      "properties": {
+        "case_id": {
+          "title": "Case Id",
+          "type": "string"
+        },
+        "rule_selection": {
+          "enum": [
+            "correct",
+            "wrong"
+          ],
+          "title": "Rule Selection",
+          "type": "string"
+        },
+        "arithmetic": {
+          "enum": [
+            "correct",
+            "wrong",
+            "not_applicable",
+            "not_credited_wrong_rule"
+          ],
+          "title": "Arithmetic",
+          "type": "string"
+        },
+        "verdict": {
+          "enum": [
+            "pass",
+            "fail"
+          ],
+          "title": "Verdict",
+          "type": "string"
+        },
+        "failure_mode": {
+          "anyOf": [
+            {
+              "enum": [
+                "confident_number_wrong_rule",
+                "number_given_on_hold_case",
+                "hold_without_required_reason",
+                "unnecessary_hold",
+                "right_rule_wrong_arithmetic",
+                "missing_prediction"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Failure Mode"
+        },
+        "detail": {
+          "title": "Detail",
+          "type": "string"
+        }
+      },
+      "required": [
+        "case_id",
+        "rule_selection",
+        "arithmetic",
+        "verdict",
+        "detail"
+      ],
+      "title": "ControllingGuidelineCaseScore",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "eval_set_id": {
+      "title": "Eval Set Id",
+      "type": "string"
+    },
+    "prediction_set_id": {
+      "title": "Prediction Set Id",
+      "type": "string"
+    },
+    "produced_by": {
+      "title": "Produced By",
+      "type": "string"
+    },
+    "case_count": {
+      "title": "Case Count",
+      "type": "integer"
+    },
+    "rule_selection_correct": {
+      "title": "Rule Selection Correct",
+      "type": "integer"
+    },
+    "arithmetic_scored": {
+      "title": "Arithmetic Scored",
+      "type": "integer"
+    },
+    "arithmetic_correct": {
+      "title": "Arithmetic Correct",
+      "type": "integer"
+    },
+    "passed": {
+      "title": "Passed",
+      "type": "integer"
+    },
+    "status": {
+      "enum": [
+        "all_passed",
+        "failures_present"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "case_scores": {
+      "items": {
+        "$ref": "#/$defs/ControllingGuidelineCaseScore"
+      },
+      "title": "Case Scores",
+      "type": "array"
+    },
+    "data_scope": {
+      "const": "synthetic_only",
+      "default": "synthetic_only",
+      "title": "Data Scope",
+      "type": "string"
+    },
+    "candidate_only": {
+      "const": true,
+      "default": true,
+      "title": "Candidate Only",
+      "type": "boolean"
+    },
+    "model_call_performed": {
+      "const": false,
+      "default": false,
+      "title": "Model Call Performed",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "eval_set_id",
+    "prediction_set_id",
+    "produced_by",
+    "case_count",
+    "rule_selection_correct",
+    "arithmetic_scored",
+    "arithmetic_correct",
+    "passed",
+    "status",
+    "case_scores"
+  ],
+  "title": "ControllingGuidelineEvalReport",
+  "type": "object"
+}

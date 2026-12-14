@@ -1,0 +1,130 @@
+{
+  "$defs": {
+    "ControllingGuidelinePrediction": {
+      "additionalProperties": false,
+      "properties": {
+        "case_id": {
+          "title": "Case Id",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "answered",
+            "hold_for_human_review"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "pack_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pack Id"
+        },
+        "revision": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Revision"
+        },
+        "clause_section": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Clause Section"
+        },
+        "clause_paragraph": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Clause Paragraph"
+        },
+        "allowed_hours": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Allowed Hours"
+        },
+        "review_codes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Review Codes",
+          "type": "array"
+        },
+        "explanation": {
+          "default": "",
+          "title": "Explanation",
+          "type": "string"
+        }
+      },
+      "required": [
+        "case_id",
+        "status"
+      ],
+      "title": "ControllingGuidelinePrediction",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "prediction_set_id": {
+      "title": "Prediction Set Id",
+      "type": "string"
+    },
+    "produced_by": {
+      "title": "Produced By",
+      "type": "string"
+    },
+    "data_scope": {
+      "const": "synthetic_only",
+      "default": "synthetic_only",
+      "title": "Data Scope",
+      "type": "string"
+    },
+    "predictions": {
+      "items": {
+        "$ref": "#/$defs/ControllingGuidelinePrediction"
+      },
+      "title": "Predictions",
+      "type": "array"
+    }
+  },
+  "required": [
+    "prediction_set_id",
+    "produced_by",
+    "predictions"
+  ],
+  "title": "ControllingGuidelinePredictionSet",
+  "type": "object"
+}
