@@ -152,7 +152,10 @@ def test_liability_updates_in_log_odds(template, timeline):
 
 def test_actuals_replace_forecast_for_closed_stages(template, timeline):
     state = _state(timeline)
-    event = {"event_id": "x", "extracted_changes": {"actuals_by_stage": {"assess": 1.0}}}
+    event = {
+        "event_id": "x",
+        "extracted_changes": {"actuals_by_stage": {"assess": 1.0}, "stages_closed": ["assess"]},
+    }
     closed, log = apply_changes(template, state, event)
     result = forecast(template, timeline["matter"], closed)
     assert result["stage_costs_at_likely"]["assess"]["fees"] == 1.0
