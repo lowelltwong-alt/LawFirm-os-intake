@@ -218,6 +218,32 @@ refs) against reviewed synthetic gold and prices both through the living-budget
 engine. Ungrounded values are rejected; missing outcome facts block the outcome model.
 Writes `living_budget_extraction_eval_report.json` and `.md`. No model calls or writes.
 
+### Run the living-budget learning loop (synthetic)
+
+```bash
+python -m lawfirm_os_intake living-budget-learning-demo \
+  --out-dir .lawfirm-os-intake/living-budget-learning
+```
+
+The extraction is checked against its source documents (`--documents`) before it is
+priced. Automated draft, attorney edits captured as hash-chained versions, a synthetic LEDES
+1998B billing file at close, miss attribution (path, scope, volume, rate, efficiency,
+expenses), and a candidate calibration overlay with a leave-one-out backtest. Writes
+`living_budget_learning_report.json` and `.md`, `budget_versions.jsonl`, and
+`budget_why_answers.jsonl` in the run directory. No model calls, no connector, and no
+template or catalog file is changed. See `docs/living-budget-review-and-learning-loop.md`.
+
+### Open the living-budget editor (synthetic, loopback only)
+
+```bash
+python -m lawfirm_os_intake living-budget-editor \
+  --run-dir .lawfirm-os-intake/living-budget-editor --port 8765
+```
+
+Serves one page on `127.0.0.1`. Every save becomes a new budget version in the run
+directory; the server infers what changed. `GET /export.xlsx` downloads the current
+version as Excel. Nothing is adopted or submitted.
+
 ### Audit labor/employment budget fact gaps
 
 ```bash

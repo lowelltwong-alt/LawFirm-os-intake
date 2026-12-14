@@ -1,0 +1,33 @@
+{
+  "scenario_id": "synthetic-le-living-budget-learning-demo.v0_1",
+  "data_origin": "synthetic",
+  "contains_real_firm_data": false,
+  "contains_real_client_data": false,
+  "description": "SYNTHETIC ONLY. Drives the living-budget learning demo. hidden_truth is what the synthetic template gets wrong on purpose, so the demo can show whether calibration recovers it. Every number is invented and describes no firm, attorney, client, or market.",
+  "seed": 20261214,
+  "matters_per_archetype": 40,
+  "hidden_truth": {
+    "hours_bias": {"L330": 1.3, "L310": 0.8, "L240": 1.15},
+    "rate_drift": 1.03,
+    "noise_sd": 0.15,
+    "attorney_insight": 0.6,
+    "count_shift": {"num_depositions": 1},
+    "path_probabilities": {
+      "le_single_plaintiff_discrimination_retaliation": {
+        "early_resolution": 0.15,
+        "settle_after_discovery": 0.55,
+        "resolved_on_msj": 0.20,
+        "through_trial": 0.10
+      }
+    }
+  },
+  "attorney_edit_sequence": [
+    {"note": "Attorney raises depositions from the draft's count", "drivers": {"num_depositions": 9}, "grid": {}},
+    {"note": "Attorney trims early case assessment and adds written discovery time", "drivers": {}, "grid": {"L120": {"hours": {"associate": 6}}, "L310": {"hours": {"partner": 6, "associate": 42, "paralegal": 24}}}},
+    {"note": "Small cleanup that should not trigger a question", "drivers": {}, "grid": {"L210": {"hours": {"paralegal": 4}}}}
+  ],
+  "close": {
+    "resolution_scenario": "settle_after_discovery",
+    "actual_counts": {"num_depositions": 8, "esi_custodians": 5, "num_experts": 1, "written_discovery_rounds": 3}
+  }
+}
