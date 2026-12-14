@@ -139,7 +139,18 @@ from .living_budget import (
     DEFAULT_LIVING_BUDGET_TIMELINE,
     run_living_budget_replay,
 )
-from .living_budget_extraction import DEFAULT_ARCHETYPE_CATALOG, run_extraction_eval
+from .living_budget_editor import serve_editor
+from .living_budget_extraction import (
+    DEFAULT_ARCHETYPE_CATALOG,
+    build_matter_from_extraction,
+    run_extraction_eval,
+)
+from .living_budget_learning import BudgetVersionStore, build_draft_budget
+from .living_budget_learning_demo import (
+    DEFAULT_LEARNING_EXTRACTION,
+    DEFAULT_LEARNING_SCENARIO,
+    run_learning_demo,
+)
 from .matter_link_keys import (
     DEFAULT_MATTER_LINK_POLICY_PATH,
     run_matter_link_key_extraction,
@@ -1924,6 +1935,33 @@ def _parser() -> argparse.ArgumentParser:
     living_budget_eval.add_argument("--template", default=DEFAULT_LIVING_BUDGET_TEMPLATE)
     living_budget_eval.add_argument("--catalog", default=DEFAULT_ARCHETYPE_CATALOG)
     living_budget_eval.add_argument("--out-dir", required=True)
+
+    living_budget_learning = sub.add_parser(
+        "living-budget-learning-demo",
+        help=(
+            "Run the synthetic learning loop end to end: automated draft, attorney edits "
+            "captured as versions, billing actuals at close, miss attribution, and a "
+            "candidate calibration overlay with a backtest."
+        ),
+    )
+    living_budget_learning.add_argument("--template", default=DEFAULT_LIVING_BUDGET_TEMPLATE)
+    living_budget_learning.add_argument("--catalog", default=DEFAULT_ARCHETYPE_CATALOG)
+    living_budget_learning.add_argument("--extraction", default=DEFAULT_LEARNING_EXTRACTION)
+    living_budget_learning.add_argument("--scenario", default=DEFAULT_LEARNING_SCENARIO)
+    living_budget_learning.add_argument("--out-dir", required=True)
+
+    living_budget_editor = sub.add_parser(
+        "living-budget-editor",
+        help=(
+            "Serve the synthetic budget editor on 127.0.0.1. Every save becomes a new "
+            "budget version; nothing is adopted or submitted."
+        ),
+    )
+    living_budget_editor.add_argument("--template", default=DEFAULT_LIVING_BUDGET_TEMPLATE)
+    living_budget_editor.add_argument("--catalog", default=DEFAULT_ARCHETYPE_CATALOG)
+    living_budget_editor.add_argument("--extraction", default=DEFAULT_LEARNING_EXTRACTION)
+    living_budget_editor.add_argument("--run-dir", required=True)
+    living_budget_editor.add_argument("--port", type=int, default=8765)
 
     labor_employment_budget_facts = sub.add_parser(
         "audit-labor-employment-budget-facts",
@@ -5596,6 +5634,57 @@ def main(argv: list[str] | None = None) -> int:
                 return 2
             return 0
 
+        if args.command == "living-budget-learning-demo":
+            report, run_dir = run_learning_demo(
+                out_dir=args.out_dir,
+                template_path=args.template,
+                catalog_path=args.catalog,
+                extraction_path=args.extraction,
+                scenario_path=args.scenario,
+            )
+            close = report["matter"]["close"]
+            _print(
+                {
+                    "status": report["status"],
+                    "report_id": report["report_id"],
+                    "version_count": report["matter"]["version_count"],
+                    "auto_draft_total": report["matter"]["auto_draft_total"],
+                    "attorney_final_total": report["matter"]["attorney_final_total"],
+                    "actual_total": close["actual_total"],
+                    "largest_effect": close["largest_effect"],
+                    "recovered_vs_hidden_truth": report["book"]["recovered_vs_hidden_truth"],
+                    "backtest": report["book"]["overlay"]["backtest"],
+                    "side_effects": report["side_effects"],
+                    "run_dir": str(run_dir),
+                }
+            )
+            return 0
+        if args.command == "living-budget-editor":
+            editor_template = load_json(args.template)
+            editor_store = BudgetVersionStore(args.run_dir)
+            if editor_store.latest() is None:
+                built = build_matter_from_extraction(
+                    editor_template, load_json(args.catalog), load_json(args.extraction)
+                )
+                if built["state"] is None:
+                    raise ValueError("extraction did not resolve to a case type")
+                editor_store.append(
+                    build_draft_budget(
+                        editor_template,
+                        built["state"],
+                        matter_id="SYN-DEMO-0001",
+                        archetype_id=built["resolution"]["archetype_id"],
+                    ),
+                    author_kind="auto_draft",
+                    author="intake-workflow",
+                )
+            server = serve_editor(editor_template, args.run_dir, port=args.port)
+            _print({"status": "serving", "url": f"http://127.0.0.1:{args.port}/"})
+            try:
+                server.serve_forever()
+            except KeyboardInterrupt:
+                server.server_close()
+            return 0
         if args.command == "living-budget-extraction-eval":
             report, run_dir = run_extraction_eval(
                 gold_path=args.gold,
