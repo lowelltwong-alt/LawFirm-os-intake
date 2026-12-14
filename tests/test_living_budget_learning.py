@@ -18,7 +18,10 @@ from lawfirm_os_intake.living_budget_extraction import (
     build_matter_from_extraction,
     price_extraction,
 )
-from lawfirm_os_intake.living_budget_grounding import validate_extraction_grounding
+from lawfirm_os_intake.living_budget_grounding import (
+    build_grounded_matter,
+    validate_extraction_grounding,
+)
 from lawfirm_os_intake.living_budget_learning import (
     BudgetVersionStore,
     apply_overlay,
@@ -475,6 +478,27 @@ def test_fabricated_values_and_refs_are_caught_without_gold(repo_root, bundle, t
     assert result["sanitized"]["facts"]["employer_headcount"]["status"] == "not_stated"
     priced = price_extraction(template, catalog, result["sanitized"])
     assert priced["forecast"]["outcome_status"] == "blocked_missing_facts"
+
+
+def test_grounded_build_prices_only_what_traces_to_the_documents(
+    repo_root, bundle, template, catalog, gold
+):
+    clean = build_grounded_matter(template, catalog, gold, bundle)
+    assert clean["grounding"]["valid"]
+    assert set(clean["grounding"]["needs_confirmation"]) == {
+        "mitigation_offset_fraction",
+        "plaintiff_monthly_compensation",
+    }
+    assert clean["state"] == build_matter_from_extraction(template, catalog, gold)["state"]
+
+    overconfident = load_json(
+        repo_root / EXTRACTION_DIR / "le-intake-extraction.pred-overconfident.json"
+    )
+    unchecked = build_matter_from_extraction(template, catalog, overconfident)
+    checked = build_grounded_matter(template, catalog, overconfident, bundle)
+    assert unchecked["resolution"]["field_sources"]["employer_headcount"] == "observed_support"
+    assert checked["resolution"]["field_sources"]["employer_headcount"] == "missing"
+    assert not checked["grounding"]["valid"]
 
 
 @pytest.mark.parametrize(

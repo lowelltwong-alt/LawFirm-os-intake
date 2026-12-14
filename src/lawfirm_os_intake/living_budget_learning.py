@@ -166,7 +166,7 @@ def price_lines(
     stages = set(scenario["included_stages"])
     return [
         _line_from_task(template, task, counts, categorical)
-        for task in _active_tasks(template, claims)
+        for task in _active_tasks(template, {"claims": claims, "categorical_drivers": categorical})
         if task["stage"] in stages
     ]
 

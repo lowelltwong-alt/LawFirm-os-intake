@@ -7,6 +7,7 @@
 | Understand governance-map mirror | `.ai/control/governance-dependency-map-mirror.json`, `scripts/validate_governance_dependency_map_mirror.py`, upstream governance dependency map |
 | Understand real-work shadow gate | `docs/real-work-shadow-mode-readiness.md`, upstream Substrate real-work shadow-mode gate |
 | Build code | `AGENTS.md`, `docs/ai-handoff/BUILDER_BRIEF.md`, `docs/ai-handoff/FIRST_10_PRS.md` |
+| Work on the living budget, attorney-edit capture, or payer guidelines at scale | `docs/living-budget-mvp.md`, `docs/ai-handoff/CODEX_CARRIER_GUIDELINE_SCALE_REQUIREMENT.md`, `src/lawfirm_os_intake/living_budget.py`, `src/lawfirm_os_intake/living_budget_extraction.py`, `src/lawfirm_os_intake/budget_version_capture.py` |
 | Understand DAD-style asset & learning layer (ported) | `docs/ai-handoff/LAW_FIRM_OS_DAD_LAYER_ARCHITECTURE_PLAN.md`, `docs/ai-handoff/HARD_KERNELS_FOR_FABLE_DAD_LAYER.md`, `docs/ai-handoff/OPUS_4_8_DAD_LAYER_INTAKE_PROMPT.md`, `docs/ai-handoff/FABLE_MASTER_ARCHITECT_DAD_LAYER_PROMPT.md` |
 | Review bounded-leakage calibration candidates | `docs/fable/bounded-leakage-calibration-kernel.opus-draft.md`, `docs/fable/codex-learning-leakage-build-packet.opus-draft.md`, `docs/decisions/TRACE-2026-07-10-cal-dp-candidate-mechanism.md` |
 | Review qualitative-rule disclosure candidates | `docs/fable/learning-vs-leakage-hard-kernels.opus-draft.md`, `src/lawfirm_os_intake/lessons/`, `examples/synthetic/lessons/`, `docs/decisions/TRACE-2026-07-10-qrd-disclosure-control.md` |

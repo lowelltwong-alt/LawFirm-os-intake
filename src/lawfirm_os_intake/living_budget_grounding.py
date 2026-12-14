@@ -21,6 +21,8 @@ import math
 import re
 from typing import Any
 
+from .living_budget_extraction import build_matter_from_extraction
+
 USABLE_STATUSES = {"stated", "derived"}
 _NUMBER = re.compile(r"\d[\d,]*\.?\d*")
 _WORDS = {
@@ -145,10 +147,29 @@ def validate_extraction_grounding(
             defects += found
             sanitized["facts"][name] = {"status": "not_stated", "was": "rejected_ungrounded"}
         else:
-            sanitized["facts"][name] = {**fact, "status": "stated", "derived": status == "derived"}
+            sanitized["facts"][name] = dict(fact)
     return {
         "valid": not defects,
         "defects": defects,
         "needs_confirmation": sorted(needs_confirmation),
         "sanitized": sanitized,
     }
+
+
+def build_grounded_matter(
+    template: dict[str, Any],
+    catalog: dict[str, Any],
+    extraction: dict[str, Any],
+    bundle: dict[str, Any],
+    *,
+    require_quote: bool = False,
+) -> dict[str, Any]:
+    """Check an extraction against its source documents, then price what survived.
+
+    The engine only ever sees the sanitized copy, so a value that does not trace to
+    the documents is priced as missing instead of as a fact. The grounding result is
+    returned under ``grounding`` beside the engine's usual output.
+    """
+    grounding = validate_extraction_grounding(bundle, extraction, require_quote=require_quote)
+    built = build_matter_from_extraction(template, catalog, grounding["sanitized"])
+    return {**built, "grounding": {k: v for k, v in grounding.items() if k != "sanitized"}}

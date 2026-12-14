@@ -10,6 +10,12 @@ as local candidate slices.
 promotion runs through the owning sibling repo. Builds on
 `docs/driver-based-budget-model-design.md`.
 
+> **Scale requirement (2026-12-11):** the budget engine must handle hundreds of carrier
+> and outside-counsel guidelines. See
+> `docs/ai-handoff/CODEX_CARRIER_GUIDELINE_SCALE_REQUIREMENT.md` before extending this
+> layer: guidelines are compiled once into typed, source-cited rule sets and applied
+> deterministically; a model never applies them at budget time.
+
 ## The architectural decision (read first)
 
 Carrier guidelines must be able to **change the math**, but the proposal math must stay

@@ -1,9 +1,7 @@
-"""Executable findings from the independent review of the living-budget engine.
+"""Regression tests for the independent review findings on the living-budget engine.
 
-Each test states a property the engine should have and does not have yet. They are
-strict expected failures: the suite stays green today, and the day a fix lands the
-matching test reports XPASS and fails loudly until its marker is removed. None of
-these is skipped. See docs/living-budget-review-and-learning-loop.md.
+Each test states a property the review found missing (M1-M8, X1, X2) and that the
+engine now has. See docs/living-budget-mvp.md section 14.
 """
 
 import copy
@@ -22,8 +20,6 @@ from lawfirm_os_intake.living_budget_extraction import (
     price_extraction,
 )
 from lawfirm_os_intake.util import load_json
-
-finding = pytest.mark.xfail(strict=True, reason="open review finding; see test docstring")
 
 
 @pytest.fixture
@@ -47,7 +43,6 @@ def _states(template, timeline):
     return out
 
 
-@finding
 def test_m1_common_random_numbers_survive_an_irrelevant_input_change(template, timeline):
     """M1. Widening a fixed driver by one millionth moves expected cost by about 1%,
     because skipping the draw for fixed drivers shifts the random stream for every
@@ -60,7 +55,6 @@ def test_m1_common_random_numbers_survive_an_irrelevant_input_change(template, t
     assert moved == pytest.approx(base, rel=1e-4)
 
 
-@finding
 def test_m2_actuals_on_an_unfinished_stage_do_not_lower_the_forecast(template, timeline):
     """M2. Recording $5,000 billed so far on depositions replaces the whole stage
     forecast with $5,000 and drops expected cost by tens of thousands. Estimate at
@@ -71,7 +65,6 @@ def test_m2_actuals_on_an_unfinished_stage_do_not_lower_the_forecast(template, t
     assert forecast(template, timeline["matter"], state)["expected_cost"] >= base - 5000.0
 
 
-@finding
 def test_m3_money_already_spent_stays_in_every_remaining_path(template, timeline):
     """M3. After $150,000 of discovery is billed, the early-resolution path still
     totals about $60,000 and keeps its probability. Sunk cost must be in every path,
@@ -82,7 +75,6 @@ def test_m3_money_already_spent_stays_in_every_remaining_path(template, timeline
     assert result["scenario_totals"]["early_resolution"]["likely"] >= 150000.0
 
 
-@finding
 def test_m4_the_same_evidence_finding_cannot_move_liability_twice(template, timeline):
     """M4. Re-reading the same transcript adds the same finding again and liability
     goes from 0.42 to 0.63. Findings need ids that de-duplicate, and correlated
@@ -93,7 +85,6 @@ def test_m4_the_same_evidence_finding_cannot_move_liability_twice(template, time
     assert forecast(template, timeline["matter"], state)["liability_probability"] == base
 
 
-@finding
 def test_m5_one_more_opt_in_does_not_add_tens_of_thousands(template, timeline):
     """M5. 49 to 50 opt-ins raises expected cost about 16% (a tier step). One person
     crossing a threshold trips the materiality triggers. Tiers should interpolate."""
@@ -107,7 +98,6 @@ def test_m5_one_more_opt_in_does_not_add_tens_of_thousands(template, timeline):
     assert cost(50) / cost(49) < 1.02
 
 
-@finding
 def test_m6_a_dismissed_claim_can_be_removed(template, timeline):
     """M6. The change contract has ``claims_added`` only. When the FLSA collective
     claim is dismissed or decertified the budget cannot come back down."""
@@ -121,7 +111,6 @@ def test_m6_a_dismissed_claim_can_be_removed(template, timeline):
     assert "flsa_collective" not in new_state["claims"]
 
 
-@finding
 def test_m7_early_resolution_cost_has_some_uncertainty(template, timeline):
     """M7. Only count drivers vary, so every early-resolution draw is the identical
     dollar figure and P10 is an exact constant. Hours per task need their own
@@ -131,7 +120,6 @@ def test_m7_early_resolution_cost_has_some_uncertainty(template, timeline):
     assert early["high"] > early["low"]
 
 
-@finding
 def test_m8_title_vii_damages_need_a_covered_employer(template, timeline):
     """M8. With 10 employees (below the 15-employee Title VII threshold) the model
     still awards Title VII back pay and front pay."""
@@ -142,7 +130,6 @@ def test_m8_title_vii_damages_need_a_covered_employer(template, timeline):
     assert damages["back_pay"] == 0.0
 
 
-@finding
 def test_x1_a_pure_wage_claim_is_not_blocked_on_title_vii_facts(repo_root, template):
     """X1. An FLSA collective with every wage input present is still blocked on
     employer headcount and monthly compensation, which only Title VII math uses."""
@@ -164,7 +151,6 @@ def test_x1_a_pure_wage_claim_is_not_blocked_on_title_vii_facts(repo_root, templ
     )
 
 
-@finding
 def test_x2_malformed_model_output_is_rejected_not_a_crash(repo_root, template):
     """X2. A reader that returns a list of names for a count raises TypeError inside
     the engine. Model output must be validated, rejected, and turned into a question.

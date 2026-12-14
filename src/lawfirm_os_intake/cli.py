@@ -39,6 +39,7 @@ from .budget_learning_loop import run_budget_learning_loop_report
 from .budget_lifecycle_audit import run_budget_lifecycle_audit
 from .budget_lifecycle_owner_adoption import run_budget_lifecycle_owner_adoption
 from .budget_revisions import run_budget_review_record
+from .budget_version_capture import capture_budget_versions
 from .carrier_rejection_decision_ledger import (
     CARRIER_REJECTION_DECISION_LEDGER_REPORT_FILENAME,
 )
@@ -142,11 +143,12 @@ from .living_budget import (
 from .living_budget_editor import serve_editor
 from .living_budget_extraction import (
     DEFAULT_ARCHETYPE_CATALOG,
-    build_matter_from_extraction,
     run_extraction_eval,
 )
+from .living_budget_grounding import build_grounded_matter
 from .living_budget_learning import BudgetVersionStore, build_draft_budget
 from .living_budget_learning_demo import (
+    DEFAULT_LEARNING_DOCUMENTS,
     DEFAULT_LEARNING_EXTRACTION,
     DEFAULT_LEARNING_SCENARIO,
     run_learning_demo,
@@ -1923,6 +1925,20 @@ def _parser() -> argparse.ArgumentParser:
     living_budget.add_argument("--timeline", default=DEFAULT_LIVING_BUDGET_TIMELINE)
     living_budget.add_argument("--out-dir", required=True)
 
+    budget_edit = sub.add_parser(
+        "capture-budget-edit",
+        help=(
+            "Diff the attorney-edited budget workbook against the auto-draft (and optional "
+            "actuals) to capture edits and inferred reasons with no attorney reporting."
+        ),
+    )
+    budget_edit.add_argument("--matter-ref", required=True)
+    budget_edit.add_argument("--auto-draft", required=True)
+    budget_edit.add_argument("--attorney-edited", required=True)
+    budget_edit.add_argument("--actuals")
+    budget_edit.add_argument("--matter-closed", action="store_true")
+    budget_edit.add_argument("--out-dir", required=True)
+
     living_budget_eval = sub.add_parser(
         "living-budget-extraction-eval",
         help=(
@@ -1947,6 +1963,7 @@ def _parser() -> argparse.ArgumentParser:
     living_budget_learning.add_argument("--template", default=DEFAULT_LIVING_BUDGET_TEMPLATE)
     living_budget_learning.add_argument("--catalog", default=DEFAULT_ARCHETYPE_CATALOG)
     living_budget_learning.add_argument("--extraction", default=DEFAULT_LEARNING_EXTRACTION)
+    living_budget_learning.add_argument("--documents", default=DEFAULT_LEARNING_DOCUMENTS)
     living_budget_learning.add_argument("--scenario", default=DEFAULT_LEARNING_SCENARIO)
     living_budget_learning.add_argument("--out-dir", required=True)
 
@@ -1960,6 +1977,7 @@ def _parser() -> argparse.ArgumentParser:
     living_budget_editor.add_argument("--template", default=DEFAULT_LIVING_BUDGET_TEMPLATE)
     living_budget_editor.add_argument("--catalog", default=DEFAULT_ARCHETYPE_CATALOG)
     living_budget_editor.add_argument("--extraction", default=DEFAULT_LEARNING_EXTRACTION)
+    living_budget_editor.add_argument("--documents", default=DEFAULT_LEARNING_DOCUMENTS)
     living_budget_editor.add_argument("--run-dir", required=True)
     living_budget_editor.add_argument("--port", type=int, default=8765)
 
@@ -5640,6 +5658,7 @@ def main(argv: list[str] | None = None) -> int:
                 template_path=args.template,
                 catalog_path=args.catalog,
                 extraction_path=args.extraction,
+                documents_path=args.documents,
                 scenario_path=args.scenario,
             )
             close = report["matter"]["close"]
@@ -5663,8 +5682,11 @@ def main(argv: list[str] | None = None) -> int:
             editor_template = load_json(args.template)
             editor_store = BudgetVersionStore(args.run_dir)
             if editor_store.latest() is None:
-                built = build_matter_from_extraction(
-                    editor_template, load_json(args.catalog), load_json(args.extraction)
+                built = build_grounded_matter(
+                    editor_template,
+                    load_json(args.catalog),
+                    load_json(args.extraction),
+                    load_json(args.documents),
                 )
                 if built["state"] is None:
                     raise ValueError("extraction did not resolve to a case type")
@@ -5684,6 +5706,30 @@ def main(argv: list[str] | None = None) -> int:
                 server.serve_forever()
             except KeyboardInterrupt:
                 server.server_close()
+            return 0
+        if args.command == "capture-budget-edit":
+            record, run_dir = capture_budget_versions(
+                matter_ref=args.matter_ref,
+                auto_draft_path=args.auto_draft,
+                attorney_edited_path=args.attorney_edited,
+                actuals_path=args.actuals,
+                matter_closed=args.matter_closed,
+                out_dir=args.out_dir,
+            )
+            capture = record["attorney_edit_capture"]
+            _print(
+                {
+                    "record_id": record["record_id"],
+                    "edit_count": capture["edit_count"],
+                    "untouched_line_count": capture["untouched_line_count"],
+                    "total_delta": capture["total_delta"],
+                    "missed_tolerance_codes": record.get("actuals_scorecard", {}).get(
+                        "missed_tolerance_codes"
+                    ),
+                    "side_effects": record["side_effects"],
+                    "run_dir": str(run_dir),
+                }
+            )
             return 0
         if args.command == "living-budget-extraction-eval":
             report, run_dir = run_extraction_eval(

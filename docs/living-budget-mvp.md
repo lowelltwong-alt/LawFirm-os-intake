@@ -62,9 +62,10 @@ fees(task)        = SUM over roles of hours(task, role) * rate[role]
 expenses(task)    = base_expense * tier + per_unit_expense * count + per_opt_in_expense * opt_ins
 ```
 
-Count drivers scale linearly. Intensity is bounded (cap 2.5). Collective size is a
-step function (tiers t0 to t4), because the work of a 60-person collective is not
-six times a 10-person one; it changes staffing and motion practice. This mirrors
+Count drivers scale linearly. Intensity is bounded (cap 2.5). Collective size is
+sublinear: tiers t0 to t4 anchor the multiplier and it is interpolated linearly between
+anchors, so a 60-person collective is not six times a 10-person one and one more
+opt-in never adds a step of cost. This mirrors
 the existing `labor-employment-nonlinear-budget-templates.json` contract.
 
 ### 3.2 Scenarios
@@ -87,16 +88,27 @@ every driver, then prices the path with the deterministic engine. That yields:
 - headline budget: the likely-value total for the most probable path (what a UTBMS
   budget form shows).
 
-Every forecast reuses the same seed (common random numbers), so a change between two
-forecasts reflects changed inputs, not sampling noise.
+Templated hours carry their own estimation error (synthetic 0.8 to 1.35 per stage), so
+paths with no count-driven tasks still have a range.
+
+Common random numbers: each driver, each stage's effort error, and the resolution path
+has its own named seeded stream, and every draw takes exactly one number from each.
+Adding a driver or turning a fixed value into a range cannot shift any other input's
+numbers, so a change between two forecasts reflects changed inputs, not sampling noise.
 
 A one-at-a-time sensitivity (tornado) swings each driver from min to max with the
 others at likely. It tells the reviewer which unknown to pin down next.
 
 ### 3.4 Estimate at completion
 
-When billing actuals close a stage, the actual replaces the forecast for that stage:
-`EAC = actuals(closed stages) + forecast(open stages)`.
+`EAC = actuals(closed stages) + max(forecast, spend to date)(open stages)`.
+
+- A stage is replaced by its actuals only when the event marks it `stages_closed`.
+- Spend to date on an open stage is a floor, never a replacement.
+- Money already spent is included in every remaining path, including paths that skip
+  that stage.
+- A path the matter has passed (work started outside it, or all its stages closed)
+  drops to zero probability and the rest are renormalized.
 
 ### 3.5 Outcome model
 
@@ -149,12 +161,12 @@ opt-ins, then helpful and harmful evidence, then billing actuals.
 
 | Day | Document | Expected cost | P10 to P90 | P(liability) | Triggers |
 |---|---|---|---|---|---|
-| 0 | EEOC charge and demand | $134,589 | $34,170 to $242,033 | 0.35 | baseline |
-| 40 | Federal complaint adds FLSA | $143,136 | $34,170 to $254,168 | 0.35 | T4, T5 |
-| 62 | Letter adds a possible deposition | $144,923 | $34,170 to $255,735 | 0.35 | none (logged) |
-| 95 | Conditional certification notice | $415,303 | $323,698 to $580,139 | 0.35 | T1 to T6 |
-| 150 | HR file shows prior discipline | $415,303 | $323,698 to $580,139 | 0.23 | T4 |
-| 210 | Actuals and harmful deposition | $430,503 | $331,482 to $612,550 | 0.42 | T4 |
+| 0 | EEOC charge and demand | $139,862 | $35,122 to $251,108 | 0.35 | baseline |
+| 40 | Federal complaint adds FLSA | $149,708 | $35,122 to $264,012 | 0.35 | T4, T5 |
+| 62 | Letter adds a possible deposition | $151,507 | $35,122 to $266,482 | 0.35 | none (logged) |
+| 95 | Conditional certification notice | $450,522 | $369,285 to $617,204 | 0.35 | T1 to T6 |
+| 150 | HR file shows prior discipline | $450,522 | $369,285 to $617,204 | 0.23 | T4 |
+| 210 | Actuals and harmful deposition | $497,540 | $393,801 to $651,750 | 0.42 | T1, T4 |
 
 All values are synthetic outputs of the engine, not estimates of any real matter.
 
@@ -235,6 +247,110 @@ Two front doors over one engine:
 
 Both doors call the same deterministic engine, so a budget is identical whichever way
 it was produced. Neither door adopts or submits a budget.
+
+## 10. Target operating flow: no person before the first draft
+
+Product intent (2026-12-10): once a case clears intake and a matter number is
+assigned, a workflow produces the initial budget with nobody in the loop. The attorney
+then checks and adjusts it. The system learns from those adjustments and from what the
+matter ends up costing.
+
+- **Trigger.** Matter number assigned. Version 1: someone imports the intake file into
+  Copilot to start the run. Version 2: the matter-opening event starts it automatically.
+- **Draft.** Reader picks case archetype and modifiers, pulls grounded facts, engine
+  prices, payer guideline produces the compliant projection, workbook is rendered.
+- **Review.** The attorney edits the Excel workbook like any other budget and saves it.
+  That saved file is the review record.
+
+Open governance point: `AGENTS.md` currently requires human confirmation of matter
+family, posture, and party roles *before* a budget is built. In the target flow those
+confirmations are the firm's own intake and conflicts steps that precede the matter
+number, so the trigger should carry them as confirmed inputs. That mapping needs an
+owner decision before the pre-budget gate is relaxed; this slice does not change it.
+
+## 11. Automatic capture of attorney edits (no reporting by attorneys)
+
+`budget_version_capture.py` keeps three versions of the same UTBMS form and derives the
+rest:
+
+| Version | Source | Captured how |
+|---|---|---|
+| `auto_draft` | the workflow | saved when rendered |
+| `attorney_edited` | the attorney's saved workbook | read back and diffed against the draft |
+| `actuals` | billing, by UTBMS code | the form's "Amount Billed to Date" column now; a LEDES feed later |
+
+```bash
+python -m lawfirm_os_intake capture-budget-edit --matter-ref M \
+  --auto-draft auto.xlsx --attorney-edited edited.xlsx [--actuals actuals.xlsx --matter-closed] \
+  --out-dir .lawfirm-os-intake/budget-versions
+```
+
+The diff is per UTBMS line: before, after, change, and which lines were left alone
+(an untouched line is also a signal: the draft was accepted). Reasons are **inferred
+candidates**, never attorney statements:
+
+- line added where the draft had none, or line zeroed out (scope);
+- every line moved by the same percent (across-the-board adjustment);
+- a whole phase rescaled;
+- a driver-linked line changed, which implies a driver correction (depositions line up
+  50% implies the deposition count was about 50% low for this kind of case);
+- rounded to a judgment figure;
+- otherwise unexplained.
+
+An optional one-click reason can be offered later, but nothing depends on it.
+
+## 12. The three learning loops
+
+1. **Edit loop (days).** Draft vs attorney-edited. Aggregated per case archetype and
+   UTBMS line: how often the line is edited, the median adjustment, and whether the
+   direction is consistent. At least 5 matters with 80% agreement on direction before a
+   template-change candidate is raised. One attorney's one edit moves nothing.
+2. **Outcome loop (months).** Both versions vs actuals when the matter closes: which
+   lines missed tolerance (default 10%), in which direction, and whether the attorney's
+   edit made the budget more or less accurate than the draft. This is how the system
+   learns when to trust the draft over the edit. While a matter is open only overruns
+   count, since spend can still grow.
+3. **Change loop (as it happens).** The living-budget re-forecast records which new
+   documents moved the budget and by how much; over time that calibrates the
+   materiality thresholds and the modifier effects.
+
+All three produce candidates for the existing `review-learning-gate`. Nothing
+auto-applies: a pricing owner approves a change, it is replayed against past matters
+in shadow, and only then does a template, prior, or guideline rule set change. Accuracy
+is tracked per archetype as a P10 to P90 coverage rate and a median error, so "it was
+very accurate" and "it missed" are measured the same way.
+
+## 13. Payer guidelines at scale
+
+Budgets must honor hundreds of carrier and outside-counsel guidelines. The rule:
+compile each guideline once into typed, source-cited rules; apply them
+deterministically; never have a model apply guidelines at budget time. Full requirement
+and build slices: `docs/ai-handoff/CODEX_CARRIER_GUIDELINE_SCALE_REQUIREMENT.md`.
+
+## 14. Independent review fixes (2026-12-14)
+
+An independent review filed ten findings against the engine; all are fixed and pinned
+by `tests/test_living_budget_review_regressions.py`.
+
+| Finding | Fix |
+|---|---|
+| M1 random stream shifted when an input changed shape | one named stream per input, inverse-CDF draws |
+| M2 actuals on an open stage lowered the forecast | spend to date is a floor; only `stages_closed` replaces |
+| M3 sunk cost missing from paths; passed paths kept probability | sunk cost in every path; passed paths zeroed and renormalized |
+| M4 the same finding moved liability twice | findings de-duplicate by id or source span |
+| M5 collective tiers were cliffs | linear interpolation between tier anchors |
+| M6 no way to remove a claim | `claims_removed`, with a structural trigger |
+| M7 early-resolution cost had no range | per-stage hours estimation error |
+| M8 Title VII damages for a too-small employer | no Title VII damages below the smallest cap row's headcount |
+| X1 pure FLSA matter blocked on Title VII facts | required outcome facts depend on the claims pleaded |
+| X2 non-numeric model output crashed | rejected as missing and turned into a question |
+
+Also: reader values computed from a quoted figure are `derived` (with a `derivation`),
+not `stated`; and conditional-certification tasks depend on a `certification_procedure`
+driver (`two_step` default, `single_stage` for forums that reject two-step
+certification). The forum list is a research input needing human confirmation, not
+something this repo asserts. Known remaining limit: correlated findings are still
+multiplied as if independent once they have different ids.
 
 ## 5. Next slices
 

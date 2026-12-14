@@ -16,7 +16,8 @@ from typing import Any
 
 from .living_budget import DEFAULT_LIVING_BUDGET_TEMPLATE, SIDE_EFFECT_FLAGS, LivingBudgetInputError
 from .living_budget_editor import save_edit
-from .living_budget_extraction import DEFAULT_ARCHETYPE_CATALOG, build_matter_from_extraction
+from .living_budget_extraction import DEFAULT_ARCHETYPE_CATALOG
+from .living_budget_grounding import build_grounded_matter
 from .living_budget_learning import (
     BUDGET_VERSIONS_FILENAME,
     BudgetVersionStore,
@@ -36,6 +37,9 @@ DEFAULT_LEARNING_SCENARIO = (
 )
 DEFAULT_LEARNING_EXTRACTION = (
     "examples/synthetic/labor-employment/living-budget/extraction/le-intake-extraction.gold.json"
+)
+DEFAULT_LEARNING_DOCUMENTS = (
+    "examples/synthetic/labor-employment/living-budget/extraction/le-intake-documents.json"
 )
 LEARNING_REPORT_FILENAME = "living_budget_learning_report.json"
 LEARNING_NOTES_FILENAME = "living_budget_learning_report.md"
@@ -85,13 +89,15 @@ def run_learning_demo(
     template_path: str | Path = DEFAULT_LIVING_BUDGET_TEMPLATE,
     catalog_path: str | Path = DEFAULT_ARCHETYPE_CATALOG,
     extraction_path: str | Path = DEFAULT_LEARNING_EXTRACTION,
+    documents_path: str | Path = DEFAULT_LEARNING_DOCUMENTS,
     scenario_path: str | Path = DEFAULT_LEARNING_SCENARIO,
 ) -> tuple[dict[str, Any], Path]:
     template = load_json(template_path)
     catalog = load_json(catalog_path)
     extraction = load_json(extraction_path)
     scenario = load_json(scenario_path)
-    for payload in (template, catalog, extraction, scenario):
+    documents = load_json(documents_path)
+    for payload in (template, catalog, extraction, scenario, documents):
         if payload.get("data_origin") != "synthetic" or payload.get("contains_real_client_data"):
             raise LivingBudgetInputError(
                 "living budget learning demo inputs must be synthetic-only"
@@ -102,7 +108,7 @@ def run_learning_demo(
     if versions_path.exists():
         raise LivingBudgetInputError("run directory already holds budget versions; use a fresh one")
 
-    built = build_matter_from_extraction(template, catalog, extraction)
+    built = build_grounded_matter(template, catalog, extraction, documents)
     if built["state"] is None:
         raise LivingBudgetInputError("extraction did not resolve to a case type")
     store = BudgetVersionStore(run_dir)

@@ -4,11 +4,16 @@ Status: candidate, synthetic-only. Not canon, not calibrated, not legal advice.
 Builds on `docs/living-budget-mvp.md`. Reviewed code: `living_budget.py` and
 `living_budget_extraction.py` as of commit `1ba3023`.
 
-## 1. Open findings in the engine (each has a strict expected-failure test)
+## 1. Review findings in the engine (all ten fixed in commit `e9a2177`)
 
-`tests/test_living_budget_review_findings.py` holds one test per finding. They are
-`xfail(strict=True)`: when a fix lands the test reports XPASS and fails until its
-marker is removed. Nothing is skipped.
+The table records what the review measured on the engine as of `1ba3023`. All ten
+were fixed in `e9a2177`, and `tests/test_living_budget_review_regressions.py` holds
+one passing regression test per finding. The dollar figures in the table are from
+the old engine and are kept as the record of each defect; they no longer reproduce.
+
+One limit remains open: two evidence findings with different ids that describe the
+same underlying fact still multiply as independent likelihood ratios. De-duplication
+is by finding id only.
 
 | Id | Finding | Measured on the synthetic timeline |
 |---|---|---|
@@ -23,13 +28,6 @@ marker is removed. Nothing is skipped.
 | X1 | Outcome model blocked on Title VII facts for a pure FLSA matter | collective with all wage inputs still `blocked_missing_facts` |
 | X2 | Malformed model output raises `TypeError` in the engine | 3 of 6 real reader outputs crashed before validation |
 
-Suggested fixes, in order of value: M2 and M3 together (actual to date plus remaining
-work per stage, a stage-closed flag, sunk cost in every path, renormalize remaining
-paths); M7 (a lognormal hours error per task, fitted from close records); M1 (one
-random substream per driver, inverse-CDF sampling, stratified path draws); M5
-(interpolate between tier anchors); M4 (finding ids, per-claim liability, a cap on
-combined log-odds movement per review); M6; M8; X1 (required facts per claim).
-
 ## 2. Reader output is checked by code before it is priced
 
 `living_budget_grounding.validate_extraction_grounding` runs in front of
@@ -37,13 +35,17 @@ combined log-odds movement per review); M6; M8; X1 (required facts per claim).
 resolve, the quote is not verbatim, a `stated` number does not appear in the source
 text, or the value is not a finite number or a full range. Rejected facts become
 `not_stated`, so the engine falls back to a labeled prior and asks a question. The
-extraction contract gains two statuses: `derived` (shows its arithmetic, flagged for
-confirmation) and `conflicting` (documents disagree, becomes a question).
+extraction contract has two further statuses: `derived` (must carry a `derivation`
+showing its arithmetic, and is flagged for confirmation) and `conflicting` (documents
+disagree, becomes a question). `build_grounded_matter` is the one call that checks
+and then prices; the learning demo and the editor command both use it, so the engine
+never sees an unchecked extraction on those paths.
 
 Without gold, the validator catches the fabricated headcount of 600 in
 `le-intake-extraction.pred-overconfident.json` because 600 is not in the cited
-paragraph. It also shows that the existing gold file labels two computed values as
-`stated` (monthly pay from an annual salary, and a mitigation fraction).
+paragraph. The gold file's two computed values (monthly pay from an annual salary,
+and a mitigation fraction) are now labeled `derived` and come back as confirmation
+questions.
 
 ## 3. Passive learning loop
 

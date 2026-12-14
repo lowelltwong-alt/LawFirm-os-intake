@@ -73,7 +73,17 @@ def _as_range(value: Any) -> dict[str, float]:
 
 
 def _stated(fact: dict[str, Any] | None) -> bool:
-    return bool(fact) and fact.get("status") == "stated"
+    """True when the reader supplied a value: quoted (``stated``) or computed from a
+    quoted figure (``derived``, which must carry a ``derivation``)."""
+    return bool(fact) and fact.get("status") in ("stated", "derived")
+
+
+def _usable_number(value: Any) -> bool:
+    try:
+        _as_range(value)
+    except (TypeError, ValueError, KeyError):
+        return False
+    return True
 
 
 # ---------------------------------------------------------------------------
@@ -142,6 +152,16 @@ def build_matter_from_extraction(
                 {"field": name, "reason": "value given without an evidence ref; treated as missing"}
             )
             fact = None
+        if _stated(fact) and fact.get("status") == "derived" and not fact.get("derivation"):
+            resolution["rejected"].append(
+                {"field": name, "reason": "derived value without a derivation; treated as missing"}
+            )
+            fact = None
+        if _stated(fact) and not _usable_number(fact.get("value")):
+            resolution["rejected"].append(
+                {"field": name, "reason": "value is not a number or range; treated as missing"}
+            )
+            fact = None
         applies = spec.get("applies_to_claims")
         if applies and not set(applies) & set(state["claims"]):
             continue
@@ -166,7 +186,7 @@ def build_matter_from_extraction(
                     )
             continue
         if _stated(fact):
-            matter[name] = float(fact["value"])
+            matter[name] = _as_range(fact["value"])["likely"]
             resolution["field_sources"][name] = OBSERVED
         elif spec["kind"] == "assumption":
             matter[name] = float(spec["default"])
@@ -294,6 +314,8 @@ def price_extraction(
 
 
 def _values_match(gold: Any, pred: Any) -> bool:
+    if not _usable_number(pred):
+        return False
     g, p = _as_range(gold), _as_range(pred)
     likely_ok = math.isclose(g["likely"], p["likely"], rel_tol=0.01, abs_tol=1e-9)
     overlap = p["min"] <= g["max"] and g["min"] <= p["max"]

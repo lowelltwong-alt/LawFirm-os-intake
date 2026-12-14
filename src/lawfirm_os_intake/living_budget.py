@@ -64,6 +64,7 @@ class LivingBudgetInputError(ValueError):
 class _Draw:
     numeric: dict[str, float]
     scenario_id: str
+    effort: dict[str, float] | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -111,11 +112,24 @@ def _intensity(
 
 
 def _collective_multiplier(template: dict[str, Any], opt_ins: float) -> tuple[str, float]:
-    selected = template["collective_tiers"][0]
-    for tier in template["collective_tiers"]:
+    """Tier label plus a multiplier interpolated between tier anchors.
+
+    Each tier's multiplier applies at its ``min_opt_ins``; between anchors the
+    multiplier moves linearly, so one more opt-in never adds a step of cost.
+    """
+    tiers = template["collective_tiers"]
+    selected = tiers[0]
+    upper = None
+    for index, tier in enumerate(tiers):
         if opt_ins >= tier["min_opt_ins"]:
             selected = tier
-    return selected["tier_id"], float(selected["multiplier"])
+            upper = tiers[index + 1] if index + 1 < len(tiers) else None
+    multiplier = float(selected["multiplier"])
+    if upper is not None and template.get("collective_tier_interpolation", "linear") == "linear":
+        span = float(upper["min_opt_ins"]) - float(selected["min_opt_ins"])
+        share = (opt_ins - float(selected["min_opt_ins"])) / span
+        multiplier += share * (float(upper["multiplier"]) - multiplier)
+    return selected["tier_id"], multiplier
 
 
 def _task_cost(
@@ -151,36 +165,95 @@ def _task_cost(
     return hours, fees, expenses
 
 
-def _active_tasks(template: dict[str, Any], claims: list[str]) -> list[dict[str, Any]]:
-    return [
-        task
-        for task in template["tasks"]
-        if not task.get("requires_claim") or task["requires_claim"] in claims
-    ]
+def _categorical_value(template: dict[str, Any], state: dict[str, Any], driver: str) -> Any:
+    spec = state["categorical_drivers"].get(driver)
+    if spec is not None:
+        return spec["value"]
+    return template.get("categorical_defaults", {}).get(driver)
+
+
+def _active_tasks(template: dict[str, Any], state: dict[str, Any]) -> list[dict[str, Any]]:
+    tasks = []
+    for task in template["tasks"]:
+        if task.get("requires_claim") and task["requires_claim"] not in state["claims"]:
+            continue
+        required = task.get("requires_categorical", {})
+        if any(_categorical_value(template, state, k) != v for k, v in required.items()):
+            continue
+        tasks.append(task)
+    return tasks
 
 
 def _stage_costs(
     template: dict[str, Any],
     state: dict[str, Any],
     numeric: dict[str, float],
+    effort: dict[str, float] | None = None,
 ) -> dict[str, dict[str, float]]:
+    """Estimate at completion per stage.
+
+    ``effort`` is the hours-estimation error per stage (1.0 = as templated). A closed
+    stage costs exactly its actuals. An open stage with spend to date costs at least
+    that spend: actuals never pull an unfinished stage's forecast down.
+    """
     stages = {stage: {"hours": 0.0, "fees": 0.0, "expenses": 0.0} for stage in template["stages"]}
-    for task in _active_tasks(template, state["claims"]):
+    for task in _active_tasks(template, state):
         hours, fees, expenses = _task_cost(template, task, numeric, state["categorical_drivers"])
+        factor = (effort or {}).get(task["stage"], 1.0)
         bucket = stages[task["stage"]]
-        bucket["hours"] += hours
-        bucket["fees"] += fees
+        bucket["hours"] += hours * factor
+        bucket["fees"] += fees * factor
         bucket["expenses"] += expenses
+    closed = set(state.get("closed_stages", []))
     for stage, actual in state.get("actuals_by_stage", {}).items():
-        # Estimate at completion: a closed stage is replaced by what was actually spent.
-        stages[stage] = {"hours": stages[stage]["hours"], "fees": float(actual), "expenses": 0.0}
+        spent = float(actual)
+        bucket = stages[stage]
+        if stage in closed:
+            stages[stage] = {"hours": bucket["hours"], "fees": spent, "expenses": 0.0}
+        elif spent > bucket["fees"] + bucket["expenses"]:
+            bucket["fees"] = spent - bucket["expenses"]
     return stages
 
 
 def _scenario_total(
-    template: dict[str, Any], stages: dict[str, dict[str, float]], scenario: dict[str, Any]
+    template: dict[str, Any],
+    stages: dict[str, dict[str, float]],
+    scenario: dict[str, Any],
+    state: dict[str, Any] | None = None,
 ) -> float:
-    return sum(stages[s]["fees"] + stages[s]["expenses"] for s in scenario["included_stages"])
+    """Cost of one resolution path, including money already spent outside the path."""
+    included = set(scenario["included_stages"])
+    total = sum(stages[s]["fees"] + stages[s]["expenses"] for s in included)
+    if state is not None:
+        total += sum(
+            float(amount)
+            for stage, amount in state.get("actuals_by_stage", {}).items()
+            if stage not in included
+        )
+    return total
+
+
+def effective_scenario_probabilities(
+    template: dict[str, Any], state: dict[str, Any]
+) -> dict[str, float]:
+    """Zero out resolution paths the matter has already passed, then renormalize.
+
+    A path is passed when work has started on a stage outside it, or when every stage
+    in it is closed and the matter is still open.
+    """
+    probabilities = dict(state["scenario_probabilities"])
+    started = {s for s, amount in state.get("actuals_by_stage", {}).items() if float(amount) > 0}
+    closed = set(state.get("closed_stages", []))
+    live = {}
+    for scenario in template["scenarios"]:
+        included = set(scenario["included_stages"])
+        passed = bool((started | closed) - included) or included <= closed
+        live[scenario["scenario_id"]] = 0.0 if passed else probabilities[scenario["scenario_id"]]
+    total = sum(live.values())
+    if total <= 0:
+        last = template["scenarios"][-1]["scenario_id"]
+        return {sid: (1.0 if sid == last else 0.0) for sid in live}
+    return {sid: p / total for sid, p in live.items()}
 
 
 def _point_values(state: dict[str, Any], key: str) -> dict[str, float]:
@@ -203,8 +276,14 @@ def _sigmoid(x: float) -> float:
 def _liability_probability(state: dict[str, Any]) -> float:
     """Posterior odds = prior odds * product of likelihood ratios (Bayes in log-odds form)."""
     log_odds = _logit(float(state["liability_prior"]))
+    # One finding moves the odds once: the same finding id (or the same source span)
+    # read twice is counted a single time, last value wins.
+    unique: dict[str, float] = {}
     for finding in state["evidence_findings"]:
-        log_odds += math.log(float(finding["likelihood_ratio"]))
+        key = str(finding.get("finding_id") or finding.get("evidence_ref"))
+        unique[key] = float(finding["likelihood_ratio"])
+    for ratio in unique.values():
+        log_odds += math.log(ratio)
     return _sigmoid(log_odds)
 
 
@@ -216,6 +295,29 @@ def _title_vii_cap(outcome_model: dict[str, Any], headcount: int) -> float:
     return cap
 
 
+def _title_vii_covered(outcome_model: dict[str, Any], matter: dict[str, Any]) -> bool:
+    """Title VII reaches only employers at or above the smallest cap row's headcount."""
+    threshold = min(row["min_employees"] for row in outcome_model["title_vii_caps"])
+    return int(matter["employer_headcount"]) >= threshold
+
+
+def _triangular_inverse(u: float, low: float, likely: float, high: float) -> float:
+    """Inverse CDF of the triangular distribution; a fixed value when low == high."""
+    if high <= low:
+        return low
+    cut = (likely - low) / (high - low)
+    if u < cut:
+        return low + math.sqrt(u * (high - low) * (likely - low))
+    return high - math.sqrt((1.0 - u) * (high - low) * (high - likely))
+
+
+def _effort_point(template: dict[str, Any], key: str) -> dict[str, float] | None:
+    spec = template["simulation"].get("hours_estimation_error")
+    if not spec:
+        return None
+    return {stage: float(spec[key]) for stage in template["stages"]}
+
+
 def _damages_if_liable(
     template: dict[str, Any],
     matter: dict[str, Any],
@@ -225,9 +327,9 @@ def _damages_if_liable(
 ) -> dict[str, float]:
     model = template["outcome_model"]
     claims = set(state["claims"])
-    monthly = float(matter["plaintiff_monthly_compensation"])
     parts = {"back_pay": 0.0, "front_pay": 0.0, "compensatory_punitive": 0.0, "flsa": 0.0}
-    if claims & TITLE_VII_CLAIMS:
+    if claims & TITLE_VII_CLAIMS and _title_vii_covered(model, matter):
+        monthly = float(matter["plaintiff_monthly_compensation"])
         parts["back_pay"] = (
             monthly
             * float(matter["back_pay_months_to_trial"])
@@ -272,20 +374,52 @@ def _quantile(sorted_values: list[float], q: float) -> float:
 
 
 def _draws(template: dict[str, Any], state: dict[str, Any]) -> list[_Draw]:
+    """Seeded draws with one independent random stream per input.
+
+    Each driver, each stage's effort error, and the resolution path has its own stream
+    keyed by name, and every draw consumes exactly one number from each. Adding a
+    driver, or turning a fixed value into a range, therefore cannot shift the numbers
+    any other input receives: a delta between two forecasts is caused by inputs only.
+    """
     sim = template["simulation"]
-    rng = random.Random(int(sim["seed"]))
+    seed = int(sim["seed"])
     scenario_ids = [s["scenario_id"] for s in template["scenarios"]]
-    weights = [state["scenario_probabilities"][sid] for sid in scenario_ids]
-    names = sorted(state["drivers"])
+    weights = [float(state["scenario_probabilities"][sid]) for sid in scenario_ids]
+    path_rng = random.Random(f"{seed}|path")
+    driver_rngs = {name: random.Random(f"{seed}|driver|{name}") for name in state["drivers"]}
+    effort_spec = sim.get("hours_estimation_error")
+    effort_rngs = {stage: random.Random(f"{seed}|effort|{stage}") for stage in template["stages"]}
     draws = []
     for _ in range(int(sim["draws"])):
         numeric = {}
-        for name in names:
+        for name in sorted(state["drivers"]):
             spec = state["drivers"][name]
-            low, likely, high = float(spec["min"]), float(spec["likely"]), float(spec["max"])
-            value = low if math.isclose(low, high) else rng.triangular(low, high, likely)
-            numeric[name] = value
-        draws.append(_Draw(numeric=numeric, scenario_id=rng.choices(scenario_ids, weights)[0]))
+            numeric[name] = _triangular_inverse(
+                driver_rngs[name].random(),
+                float(spec["min"]),
+                float(spec["likely"]),
+                float(spec["max"]),
+            )
+        effort = None
+        if effort_spec:
+            effort = {
+                stage: _triangular_inverse(
+                    effort_rngs[stage].random(),
+                    float(effort_spec["low"]),
+                    float(effort_spec["likely"]),
+                    float(effort_spec["high"]),
+                )
+                for stage in template["stages"]
+            }
+        u = path_rng.random() * sum(weights)
+        chosen = scenario_ids[-1]
+        running = 0.0
+        for sid, weight in zip(scenario_ids, weights, strict=True):
+            running += weight
+            if u < running:
+                chosen = sid
+                break
+        draws.append(_Draw(numeric=numeric, scenario_id=chosen, effort=effort))
     return draws
 
 
@@ -295,7 +429,7 @@ def _weighted_likely_total(
     stages = _stage_costs(template, state, numeric)
     return sum(
         float(state["scenario_probabilities"][s["scenario_id"]])
-        * _scenario_total(template, stages, s)
+        * _scenario_total(template, stages, s, state)
         for s in template["scenarios"]
     )
 
@@ -336,9 +470,24 @@ def forecast(
     trial = scenarios["through_trial"]
     # Fail closed: never guess a fact the outcome math needs. Missing facts block the
     # outcome model and become questions; the cost budget still prices from priors.
-    missing_outcome_facts = [
-        key for key in OUTCOME_REQUIRED_MATTER_FACTS if matter.get(key) is None
-    ]
+    input_probabilities = dict(state["scenario_probabilities"])
+    state = {
+        **state,
+        "scenario_probabilities": effective_scenario_probabilities(template, state),
+    }
+    title_vii = bool(set(state["claims"]) & TITLE_VII_CLAIMS)
+    missing_outcome_facts = (
+        [key for key in OUTCOME_REQUIRED_MATTER_FACTS if matter.get(key) is None]
+        if title_vii
+        else []
+    )
+    outcome_notes = []
+    if (
+        title_vii
+        and matter.get("employer_headcount") is not None
+        and not _title_vii_covered(template["outcome_model"], matter)
+    ):
+        outcome_notes.append("title_vii_employer_size_threshold_not_met_no_title_vii_damages")
     if set(state["claims"]) & FLSA_CLAIMS and not float(
         state["drivers"].get("flsa_regular_hourly_rate", {}).get("likely", 0) or 0
     ):
@@ -346,17 +495,21 @@ def forecast(
     outcome_ready = not missing_outcome_facts
 
     point = {}
-    for label in ("min", "likely", "max"):
-        stages = _stage_costs(template, state, _point_values(state, label))
-        point[label] = {sid: _scenario_total(template, stages, s) for sid, s in scenarios.items()}
+    for label, effort_key in (("min", "low"), ("likely", "likely"), ("max", "high")):
+        stages = _stage_costs(
+            template, state, _point_values(state, label), _effort_point(template, effort_key)
+        )
+        point[label] = {
+            sid: _scenario_total(template, stages, s, state) for sid, s in scenarios.items()
+        }
     likely_stages = _stage_costs(template, state, _point_values(state, "likely"))
 
     totals: list[float] = []
     by_scenario: dict[str, list[float]] = {sid: [] for sid in scenarios}
     damages_totals: list[float] = []
     for draw in _draws(template, state):
-        stages = _stage_costs(template, state, draw.numeric)
-        total = _scenario_total(template, stages, scenarios[draw.scenario_id])
+        stages = _stage_costs(template, state, draw.numeric, draw.effort)
+        total = _scenario_total(template, stages, scenarios[draw.scenario_id], state)
         totals.append(total)
         by_scenario[draw.scenario_id].append(total)
         if outcome_ready:
@@ -389,6 +542,9 @@ def forecast(
         "claims": list(state["claims"]),
         "collective_tier_at_likely": collective_tier,
         "scenario_probabilities": dict(state["scenario_probabilities"]),
+        "scenario_probabilities_before_passed_paths": input_probabilities,
+        "outcome_notes": outcome_notes,
+        "closed_stages": sorted(state.get("closed_stages", [])),
         "scenario_totals": {
             sid: {
                 "low": round(point["min"][sid], 2),
@@ -437,6 +593,7 @@ def _initial_state(timeline: dict[str, Any]) -> dict[str, Any]:
     state = copy.deepcopy(timeline["initial_state"])
     state.setdefault("evidence_findings", [])
     state.setdefault("actuals_by_stage", {})
+    state.setdefault("closed_stages", [])
     return state
 
 
@@ -445,12 +602,17 @@ def apply_changes(
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     """Return a new state plus a provenance-bearing list of what changed."""
     new_state = copy.deepcopy(state)
+    new_state.setdefault("closed_stages", [])
     changes = event.get("extracted_changes", {})
     log: list[dict[str, Any]] = []
     for claim in changes.get("claims_added", []):
         if claim not in new_state["claims"]:
             new_state["claims"].append(claim)
             log.append({"change": "claim_added", "claim": claim, "event_id": event["event_id"]})
+    for claim in changes.get("claims_removed", []):
+        if claim in new_state["claims"]:
+            new_state["claims"].remove(claim)
+            log.append({"change": "claim_removed", "claim": claim, "event_id": event["event_id"]})
     for name, spec in changes.get("drivers", {}).items():
         _check_range(name, spec)
         before = new_state["drivers"].get(name)
@@ -484,13 +646,31 @@ def apply_changes(
     for finding in changes.get("evidence_findings", []):
         if float(finding["likelihood_ratio"]) <= 0:
             raise LivingBudgetInputError("likelihood ratios must be positive")
-        new_state["evidence_findings"].append(dict(finding))
-        log.append({"change": "evidence_finding_added", **finding})
+        key = finding.get("finding_id") or finding.get("evidence_ref")
+        existing = [
+            f
+            for f in new_state["evidence_findings"]
+            if (f.get("finding_id") or f.get("evidence_ref")) == key
+        ]
+        if existing:
+            existing[0].update(finding)
+            log.append({"change": "evidence_finding_updated", **finding})
+        else:
+            new_state["evidence_findings"].append(dict(finding))
+            log.append({"change": "evidence_finding_added", **finding})
     for stage, amount in changes.get("actuals_by_stage", {}).items():
         if stage not in template["stages"]:
             raise LivingBudgetInputError(f"unknown stage for actuals: {stage}")
         new_state["actuals_by_stage"][stage] = float(amount)
         log.append({"change": "stage_actuals_recorded", "stage": stage, "amount": amount})
+    for stage in changes.get("stages_closed", []):
+        if stage not in template["stages"]:
+            raise LivingBudgetInputError(f"unknown stage to close: {stage}")
+        if stage not in new_state["actuals_by_stage"]:
+            raise LivingBudgetInputError(f"cannot close stage without actuals: {stage}")
+        if stage not in new_state["closed_stages"]:
+            new_state["closed_stages"].append(stage)
+            log.append({"change": "stage_closed", "stage": stage})
     return new_state, log
 
 
@@ -564,11 +744,17 @@ def materiality(
             }
         )
     new_claims = sorted(set(current["claims"]) - set(previous["claims"]))
-    if new_claims or current["collective_tier_at_likely"] != previous["collective_tier_at_likely"]:
+    dropped_claims = sorted(set(previous["claims"]) - set(current["claims"]))
+    if (
+        new_claims
+        or dropped_claims
+        or current["collective_tier_at_likely"] != previous["collective_tier_at_likely"]
+    ):
         triggers.append(
             {
                 "trigger": "T5_structural",
                 "claims_added": new_claims,
+                "claims_removed": dropped_claims,
                 "collective_tier": current["collective_tier_at_likely"],
             }
         )
