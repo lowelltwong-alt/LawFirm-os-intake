@@ -236,6 +236,85 @@ Two front doors over one engine:
 Both doors call the same deterministic engine, so a budget is identical whichever way
 it was produced. Neither door adopts or submits a budget.
 
+## 10. Target operating flow: no person before the first draft
+
+Product intent (2026-12-10): once a case clears intake and a matter number is
+assigned, a workflow produces the initial budget with nobody in the loop. The attorney
+then checks and adjusts it. The system learns from those adjustments and from what the
+matter ends up costing.
+
+- **Trigger.** Matter number assigned. Version 1: someone imports the intake file into
+  Copilot to start the run. Version 2: the matter-opening event starts it automatically.
+- **Draft.** Reader picks case archetype and modifiers, pulls grounded facts, engine
+  prices, payer guideline produces the compliant projection, workbook is rendered.
+- **Review.** The attorney edits the Excel workbook like any other budget and saves it.
+  That saved file is the review record.
+
+Open governance point: `AGENTS.md` currently requires human confirmation of matter
+family, posture, and party roles *before* a budget is built. In the target flow those
+confirmations are the firm's own intake and conflicts steps that precede the matter
+number, so the trigger should carry them as confirmed inputs. That mapping needs an
+owner decision before the pre-budget gate is relaxed; this slice does not change it.
+
+## 11. Automatic capture of attorney edits (no reporting by attorneys)
+
+`budget_version_capture.py` keeps three versions of the same UTBMS form and derives the
+rest:
+
+| Version | Source | Captured how |
+|---|---|---|
+| `auto_draft` | the workflow | saved when rendered |
+| `attorney_edited` | the attorney's saved workbook | read back and diffed against the draft |
+| `actuals` | billing, by UTBMS code | the form's "Amount Billed to Date" column now; a LEDES feed later |
+
+```bash
+python -m lawfirm_os_intake capture-budget-edit --matter-ref M \
+  --auto-draft auto.xlsx --attorney-edited edited.xlsx [--actuals actuals.xlsx --matter-closed] \
+  --out-dir .lawfirm-os-intake/budget-versions
+```
+
+The diff is per UTBMS line: before, after, change, and which lines were left alone
+(an untouched line is also a signal: the draft was accepted). Reasons are **inferred
+candidates**, never attorney statements:
+
+- line added where the draft had none, or line zeroed out (scope);
+- every line moved by the same percent (across-the-board adjustment);
+- a whole phase rescaled;
+- a driver-linked line changed, which implies a driver correction (depositions line up
+  50% implies the deposition count was about 50% low for this kind of case);
+- rounded to a judgment figure;
+- otherwise unexplained.
+
+An optional one-click reason can be offered later, but nothing depends on it.
+
+## 12. The three learning loops
+
+1. **Edit loop (days).** Draft vs attorney-edited. Aggregated per case archetype and
+   UTBMS line: how often the line is edited, the median adjustment, and whether the
+   direction is consistent. At least 5 matters with 80% agreement on direction before a
+   template-change candidate is raised. One attorney's one edit moves nothing.
+2. **Outcome loop (months).** Both versions vs actuals when the matter closes: which
+   lines missed tolerance (default 10%), in which direction, and whether the attorney's
+   edit made the budget more or less accurate than the draft. This is how the system
+   learns when to trust the draft over the edit. While a matter is open only overruns
+   count, since spend can still grow.
+3. **Change loop (as it happens).** The living-budget re-forecast records which new
+   documents moved the budget and by how much; over time that calibrates the
+   materiality thresholds and the modifier effects.
+
+All three produce candidates for the existing `review-learning-gate`. Nothing
+auto-applies: a pricing owner approves a change, it is replayed against past matters
+in shadow, and only then does a template, prior, or guideline rule set change. Accuracy
+is tracked per archetype as a P10 to P90 coverage rate and a median error, so "it was
+very accurate" and "it missed" are measured the same way.
+
+## 13. Payer guidelines at scale
+
+Budgets must honor hundreds of carrier and outside-counsel guidelines. The rule:
+compile each guideline once into typed, source-cited rules; apply them
+deterministically; never have a model apply guidelines at budget time. Full requirement
+and build slices: `docs/ai-handoff/CODEX_CARRIER_GUIDELINE_SCALE_REQUIREMENT.md`.
+
 ## 5. Next slices
 
 1. Bind the replay to `build_budget_proposal` so the baseline comes from the

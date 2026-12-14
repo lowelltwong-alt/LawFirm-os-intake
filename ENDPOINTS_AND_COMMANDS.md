@@ -192,6 +192,19 @@ or `logged_not_material`. Writes `living_budget_reforecast_report.json` and `.md
 It does not adopt budgets, submit to carriers, write Lake/SQLite records, or call
 models. See `docs/living-budget-mvp.md`.
 
+### Capture attorney budget edits from workbooks (synthetic)
+
+```bash
+python -m lawfirm_os_intake capture-budget-edit --matter-ref M \
+  --auto-draft auto.xlsx --attorney-edited edited.xlsx \
+  [--actuals actuals.xlsx --matter-closed] --out-dir .lawfirm-os-intake/budget-versions
+```
+
+Diffs the attorney-edited UTBMS budget form against the auto-draft, infers candidate
+reasons, and (with actuals) scores which version was closer and which codes missed
+tolerance. Writes `budget_version_record.json` and `.md`. No attorney reason form, no
+template mutation, no Lake/SQLite write, no silent learning.
+
 ### Score a living-budget extraction (synthetic)
 
 ```bash

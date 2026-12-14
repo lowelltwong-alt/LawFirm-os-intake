@@ -39,6 +39,7 @@ from .budget_learning_loop import run_budget_learning_loop_report
 from .budget_lifecycle_audit import run_budget_lifecycle_audit
 from .budget_lifecycle_owner_adoption import run_budget_lifecycle_owner_adoption
 from .budget_revisions import run_budget_review_record
+from .budget_version_capture import capture_budget_versions
 from .carrier_rejection_decision_ledger import (
     CARRIER_REJECTION_DECISION_LEDGER_REPORT_FILENAME,
 )
@@ -1911,6 +1912,20 @@ def _parser() -> argparse.ArgumentParser:
     living_budget.add_argument("--template", default=DEFAULT_LIVING_BUDGET_TEMPLATE)
     living_budget.add_argument("--timeline", default=DEFAULT_LIVING_BUDGET_TIMELINE)
     living_budget.add_argument("--out-dir", required=True)
+
+    budget_edit = sub.add_parser(
+        "capture-budget-edit",
+        help=(
+            "Diff the attorney-edited budget workbook against the auto-draft (and optional "
+            "actuals) to capture edits and inferred reasons with no attorney reporting."
+        ),
+    )
+    budget_edit.add_argument("--matter-ref", required=True)
+    budget_edit.add_argument("--auto-draft", required=True)
+    budget_edit.add_argument("--attorney-edited", required=True)
+    budget_edit.add_argument("--actuals")
+    budget_edit.add_argument("--matter-closed", action="store_true")
+    budget_edit.add_argument("--out-dir", required=True)
 
     living_budget_eval = sub.add_parser(
         "living-budget-extraction-eval",
@@ -5596,6 +5611,30 @@ def main(argv: list[str] | None = None) -> int:
                 return 2
             return 0
 
+        if args.command == "capture-budget-edit":
+            record, run_dir = capture_budget_versions(
+                matter_ref=args.matter_ref,
+                auto_draft_path=args.auto_draft,
+                attorney_edited_path=args.attorney_edited,
+                actuals_path=args.actuals,
+                matter_closed=args.matter_closed,
+                out_dir=args.out_dir,
+            )
+            capture = record["attorney_edit_capture"]
+            _print(
+                {
+                    "record_id": record["record_id"],
+                    "edit_count": capture["edit_count"],
+                    "untouched_line_count": capture["untouched_line_count"],
+                    "total_delta": capture["total_delta"],
+                    "missed_tolerance_codes": record.get("actuals_scorecard", {}).get(
+                        "missed_tolerance_codes"
+                    ),
+                    "side_effects": record["side_effects"],
+                    "run_dir": str(run_dir),
+                }
+            )
+            return 0
         if args.command == "living-budget-extraction-eval":
             report, run_dir = run_extraction_eval(
                 gold_path=args.gold,
