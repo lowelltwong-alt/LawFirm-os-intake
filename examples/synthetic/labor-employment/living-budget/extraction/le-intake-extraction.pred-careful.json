@@ -1,0 +1,17 @@
+{
+  "extraction_id": "pred-careful",
+  "data_origin": "synthetic",
+  "extractor": "synthetic_stand_in_for_a_careful_extractor",
+  "documents_ref": "le-intake-documents.json",
+  "archetype": {"value": "le_single_plaintiff_discrimination_retaliation", "evidence_ref": "doc-charge#p4", "confidence": 0.93},
+  "modifiers": [],
+  "facts": {
+    "employer_headcount": {"status": "stated", "value": 340, "evidence_ref": "doc-charge#p1"},
+    "plaintiff_monthly_compensation": {"status": "stated", "value": 6500, "evidence_ref": "doc-demand#p1"},
+    "mitigation_offset_fraction": {"status": "not_stated"},
+    "esi_custodians": {"status": "stated", "value": {"min": 4, "likely": 4, "max": 5}, "evidence_ref": "doc-demand#p3"},
+    "num_depositions": {"status": "not_stated"},
+    "num_experts": {"status": "not_stated"},
+    "trial_days": {"status": "not_stated"}
+  }
+}

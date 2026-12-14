@@ -179,6 +179,59 @@ ceiling. Schema export, repo validation, and ruff checks require at least 180
 seconds. The full validation-suite runner applies those policy ceilings to repo
 validation, schema export, lint, full pytest, smoke, and final repo validation.
 
+### Replay a living budget (synthetic)
+
+```bash
+python -m lawfirm_os_intake living-budget-replay \
+  --out-dir .lawfirm-os-intake/living-budget
+```
+
+Replays a synthetic L&E matter timeline, re-prices the budget and the outcome model
+after each document event, and marks each re-forecast `proposed_for_human_review`
+or `logged_not_material`. Writes `living_budget_reforecast_report.json` and `.md`.
+It does not adopt budgets, submit to carriers, write Lake/SQLite records, or call
+models. See `docs/living-budget-mvp.md`.
+
+### Draft the first budget from a matter-number event (synthetic test data only)
+
+```bash
+python -m lawfirm_os_intake living-budget-auto-draft \
+  --out-dir .lawfirm-os-intake/auto-draft
+```
+
+Takes a synthetic `matter_number_assigned` event plus its referenced document bundle
+and extraction, and writes an `auto_draft` budget proposal with no human check first.
+Refuses any input not marked `data_origin: synthetic` or carrying a real-data flag.
+Matter family, posture, and party roles stay listed as still needing human
+confirmation. Writes `living_budget_auto_draft.json` and `.md`. No model calls, no
+adoption, no submission, no Lake/SQLite write.
+
+### Capture attorney budget edits from workbooks (synthetic)
+
+```bash
+python -m lawfirm_os_intake capture-budget-edit --matter-ref M \
+  --auto-draft auto.xlsx --attorney-edited edited.xlsx \
+  [--actuals actuals.xlsx --matter-closed] --out-dir .lawfirm-os-intake/budget-versions
+```
+
+Diffs the attorney-edited UTBMS budget form against the auto-draft, infers candidate
+reasons, and (with actuals) scores which version was closer and which codes missed
+tolerance. Writes `budget_version_record.json` and `.md`. No attorney reason form, no
+template mutation, no Lake/SQLite write, no silent learning.
+
+### Score a living-budget extraction (synthetic)
+
+```bash
+python -m lawfirm_os_intake living-budget-extraction-eval \
+  --gold PATH/TO/gold.json --prediction PATH/TO/prediction.json \
+  --out-dir .lawfirm-os-intake/living-budget-eval
+```
+
+Scores a typed budget-field extraction (case archetype, modifiers, facts with evidence
+refs) against reviewed synthetic gold and prices both through the living-budget
+engine. Ungrounded values are rejected; missing outcome facts block the outcome model.
+Writes `living_budget_extraction_eval_report.json` and `.md`. No model calls or writes.
+
 ### Audit labor/employment budget fact gaps
 
 ```bash

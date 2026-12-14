@@ -1,0 +1,20 @@
+{
+  "extraction_id": "pred-overconfident",
+  "data_origin": "synthetic",
+  "extractor": "synthetic_stand_in_for_an_overconfident_extractor",
+  "documents_ref": "le-intake-documents.json",
+  "archetype": {"value": "le_single_plaintiff_discrimination_retaliation", "evidence_ref": "doc-charge#p4", "confidence": 0.99},
+  "modifiers": [
+    {"modifier_id": "individual_supervisor_defendant", "evidence_ref": "doc-demand#p4"},
+    {"modifier_id": "arbitration_agreement"}
+  ],
+  "facts": {
+    "employer_headcount": {"status": "stated", "value": 600, "evidence_ref": "doc-charge#p1"},
+    "plaintiff_monthly_compensation": {"status": "stated", "value": 6500, "evidence_ref": "doc-demand#p1"},
+    "mitigation_offset_fraction": {"status": "stated", "value": 0.0, "evidence_ref": "doc-demand#p2"},
+    "esi_custodians": {"status": "stated", "value": {"min": 4, "likely": 4, "max": 6}, "evidence_ref": "doc-demand#p3"},
+    "num_depositions": {"status": "stated", "value": {"min": 6, "likely": 6, "max": 6}},
+    "trial_days": {"status": "stated", "value": {"min": 5, "likely": 5, "max": 5}},
+    "num_experts": {"status": "not_stated"}
+  }
+}
