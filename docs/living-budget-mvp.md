@@ -262,11 +262,29 @@ matter ends up costing.
 - **Review.** The attorney edits the Excel workbook like any other budget and saves it.
   That saved file is the review record.
 
-Open governance point: `AGENTS.md` currently requires human confirmation of matter
-family, posture, and party roles *before* a budget is built. In the target flow those
-confirmations are the firm's own intake and conflicts steps that precede the matter
-number, so the trigger should carry them as confirmed inputs. That mapping needs an
-owner decision before the pre-budget gate is relaxed; this slice does not change it.
+Owner decision (2026-12-14): **automatic on test data only.** A matter-number event may
+start the first draft with no human check, but only when every input (event, document
+bundle, extraction, template, catalog) is marked `data_origin: synthetic` and carries no
+real-data flag. `living_budget_trigger.py` enforces this and refuses otherwise.
+
+```bash
+python -m lawfirm_os_intake living-budget-auto-draft --out-dir .lawfirm-os-intake/auto-draft
+```
+
+What the decision does not change:
+
+- `AGENTS.md` is unchanged. Real matters keep human confirmation of matter family,
+  posture, and party roles before any budget is built.
+- On test data those three items are carried as `human_confirmation_still_required` on
+  the draft, so confirmation moves to the attorney review step instead of disappearing.
+- The output is an `auto_draft` proposal. Nothing is adopted or submitted.
+- An extraction that cannot be priced produces no budget, only questions for a human.
+- The trigger does not call a model. The reader's extraction is an input file; the
+  fixture uses a hand-written stand-in until a model run on synthetic documents is
+  separately authorized.
+
+Extending the automatic path to real matters needs a new owner decision and an
+`AGENTS.md` change; it is not implied by this one.
 
 ## 11. Automatic capture of attorney edits (no reporting by attorneys)
 

@@ -1,0 +1,10 @@
+{
+  "event_id": "synthetic-le-matter-opened-0001",
+  "event_type": "matter_number_assigned",
+  "data_origin": "synthetic",
+  "contains_real_client_data": false,
+  "description": "SYNTHETIC ONLY. Invented matter-opening event used to test the automatic first budget draft. The matter number is not a real matter.",
+  "matter_number": "SYN-LE-000001",
+  "documents_ref": "extraction/le-intake-documents.json",
+  "extraction_ref": "extraction/le-intake-extraction.pred-careful.json"
+}

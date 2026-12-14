@@ -192,6 +192,20 @@ or `logged_not_material`. Writes `living_budget_reforecast_report.json` and `.md
 It does not adopt budgets, submit to carriers, write Lake/SQLite records, or call
 models. See `docs/living-budget-mvp.md`.
 
+### Draft the first budget from a matter-number event (synthetic test data only)
+
+```bash
+python -m lawfirm_os_intake living-budget-auto-draft \
+  --out-dir .lawfirm-os-intake/auto-draft
+```
+
+Takes a synthetic `matter_number_assigned` event plus its referenced document bundle
+and extraction, and writes an `auto_draft` budget proposal with no human check first.
+Refuses any input not marked `data_origin: synthetic` or carrying a real-data flag.
+Matter family, posture, and party roles stay listed as still needing human
+confirmation. Writes `living_budget_auto_draft.json` and `.md`. No model calls, no
+adoption, no submission, no Lake/SQLite write.
+
 ### Capture attorney budget edits from workbooks (synthetic)
 
 ```bash

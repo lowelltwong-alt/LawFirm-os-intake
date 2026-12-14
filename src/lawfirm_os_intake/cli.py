@@ -141,6 +141,7 @@ from .living_budget import (
     run_living_budget_replay,
 )
 from .living_budget_extraction import DEFAULT_ARCHETYPE_CATALOG, run_extraction_eval
+from .living_budget_trigger import DEFAULT_MATTER_OPENED_EVENT, run_matter_opened_trigger
 from .matter_link_keys import (
     DEFAULT_MATTER_LINK_POLICY_PATH,
     run_matter_link_key_extraction,
@@ -1912,6 +1913,18 @@ def _parser() -> argparse.ArgumentParser:
     living_budget.add_argument("--template", default=DEFAULT_LIVING_BUDGET_TEMPLATE)
     living_budget.add_argument("--timeline", default=DEFAULT_LIVING_BUDGET_TIMELINE)
     living_budget.add_argument("--out-dir", required=True)
+
+    budget_trigger = sub.add_parser(
+        "living-budget-auto-draft",
+        help=(
+            "Draft the first budget from a synthetic matter-number event with no human "
+            "check first; refuses any input not marked synthetic test data."
+        ),
+    )
+    budget_trigger.add_argument("--event", default=DEFAULT_MATTER_OPENED_EVENT)
+    budget_trigger.add_argument("--template", default=DEFAULT_LIVING_BUDGET_TEMPLATE)
+    budget_trigger.add_argument("--catalog", default=DEFAULT_ARCHETYPE_CATALOG)
+    budget_trigger.add_argument("--out-dir", required=True)
 
     budget_edit = sub.add_parser(
         "capture-budget-edit",
@@ -5630,6 +5643,28 @@ def main(argv: list[str] | None = None) -> int:
                     "missed_tolerance_codes": record.get("actuals_scorecard", {}).get(
                         "missed_tolerance_codes"
                     ),
+                    "side_effects": record["side_effects"],
+                    "run_dir": str(run_dir),
+                }
+            )
+            return 0
+        if args.command == "living-budget-auto-draft":
+            record, run_dir = run_matter_opened_trigger(
+                event_path=args.event,
+                template_path=args.template,
+                catalog_path=args.catalog,
+                out_dir=args.out_dir,
+            )
+            _print(
+                {
+                    "status": record["status"],
+                    "record_id": record["record_id"],
+                    "matter_number": record["matter_number"],
+                    "budget_readiness": record["budget_readiness"],
+                    "expected_cost": (record["budget"] or {}).get("expected_cost"),
+                    "human_confirmation_still_required": record[
+                        "human_confirmation_still_required"
+                    ],
                     "side_effects": record["side_effects"],
                     "run_dir": str(run_dir),
                 }
