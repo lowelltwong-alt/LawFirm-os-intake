@@ -195,6 +195,13 @@ from .synthetic_budget_configuration_change import (
 from .synthetic_configuration_regeneration_binding import (
     run_synthetic_configuration_regeneration_binding_report,
 )
+from .controlling_guideline import load_guideline_pack_registry
+from .controlling_guideline_eval import (
+    load_eval_set,
+    load_prediction_set,
+    resolver_predictions,
+    score_predictions,
+)
 from .synthetic_guideline_projection_workbench import run_synthetic_guideline_projection_workbench
 from .synthetic_rejection_appeal_workbench import run_synthetic_rejection_appeal_workbench
 from .synthetic_rate_card_workbench import run_synthetic_rate_card_workbench
@@ -1841,6 +1848,28 @@ def _parser() -> argparse.ArgumentParser:
     entity_resolution_corrections.add_argument("--correction-record", required=True)
     entity_resolution_corrections.add_argument("--out-dir", required=True)
     entity_resolution_corrections.add_argument("--generated-at")
+
+    controlling_guideline_eval = sub.add_parser(
+        "eval-controlling-guideline",
+        help=(
+            "Score controlling-guideline selection on the synthetic eval set. Rule selection "
+            "is scored separately from arithmetic. No model call."
+        ),
+    )
+    controlling_guideline_eval.add_argument(
+        "--registry", default="config/synthetic-guideline-pack-registry.yaml"
+    )
+    controlling_guideline_eval.add_argument(
+        "--eval-set",
+        default="examples/synthetic/controlling-guideline/controlling-guideline-eval.gold.json",
+    )
+    controlling_guideline_eval.add_argument(
+        "--predictions",
+        help=(
+            "Optional answer file to score (for example a model's answers). Defaults to "
+            "the deterministic resolver's own answers."
+        ),
+    )
 
     public_data_cache = sub.add_parser(
         "audit-public-data-cache",
@@ -5455,6 +5484,18 @@ def main(argv: list[str] | None = None) -> int:
                 }
             )
             return 2 if report.status == "blocked_entity_resolution_corrections" else 0
+
+        if args.command == "eval-controlling-guideline":
+            eval_set = load_eval_set(args.eval_set)
+            if args.predictions:
+                prediction_set = load_prediction_set(args.predictions)
+            else:
+                prediction_set = resolver_predictions(
+                    load_guideline_pack_registry(args.registry), eval_set
+                )
+            report = score_predictions(eval_set, prediction_set)
+            _print(report.model_dump(mode="json"))
+            return 0 if report.status == "all_passed" else 2
 
         if args.command == "audit-public-data-cache":
             report, run_dir = run_public_data_cache_audit(

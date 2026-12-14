@@ -1,0 +1,33 @@
+{
+  "prediction_set_id": "controlling-guideline-three-matter-eval.pred-plausible-paragraph",
+  "produced_by": "synthetic_plausible_paragraph_answer",
+  "data_scope": "synthetic_only",
+  "predictions": [
+    {
+      "case_id": "cg-001-panel-before-revision",
+      "status": "answered",
+      "pack_id": "harbor-point-epli-panel-2025-1",
+      "revision": "2025.1",
+      "clause_section": "4.2",
+      "clause_paragraph": "b",
+      "allowed_hours": 24.0,
+      "explanation": "Panel program, assigned before the 2026-07-01 revision."
+    },
+    {
+      "case_id": "cg-002-same-carrier-other-program",
+      "status": "answered",
+      "pack_id": "harbor-point-epli-panel-2026-2",
+      "revision": "2026.2",
+      "clause_section": "4.2",
+      "clause_paragraph": "b",
+      "allowed_hours": 18.0,
+      "explanation": "Harbor Point limits senior-associate deposition preparation to 18 hours."
+    },
+    {
+      "case_id": "cg-003-no-verified-date",
+      "status": "answered",
+      "allowed_hours": 0.0,
+      "explanation": "No effective date could be verified, so no hours are allowed."
+    }
+  ]
+}

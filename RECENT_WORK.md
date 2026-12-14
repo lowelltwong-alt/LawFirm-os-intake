@@ -1,5 +1,11 @@
 # Recent Work
 
+## Controlling guideline selection - 2026-12-14
+
+- Added `controlling_guideline.py`: decides which compiled guideline packs control a matter (payer, program, jurisdiction, revision in force, declared supersedes/supplements, layer precedence) before any rule is applied, and returns a typed hold with no numbers when a needed fact is unverified.
+- Added a three-matter synthetic eval and `eval-controlling-guideline`, scoring rule selection separately from arithmetic; a number from the wrong program or revision fails, a justified hold passes.
+- Added exhaustive invariant tests with an independent oracle. Not yet wired into `workflow.py`; existing budget outputs are unchanged. See `docs/controlling-guideline-selection.md`.
+
 ## Carrier guideline projection slice - 2026-06-25
 
 - Added `config/synthetic-carrier-guideline.yaml` as a synthetic-only candidate artifact for one fake carrier's rate caps, expense caps, contingency posture, cadence, and variance threshold.

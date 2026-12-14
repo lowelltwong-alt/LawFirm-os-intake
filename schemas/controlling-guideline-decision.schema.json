@@ -1,0 +1,437 @@
+{
+  "$defs": {
+    "ClauseRef": {
+      "additionalProperties": false,
+      "description": "Where a rule lives in its source guideline document.",
+      "properties": {
+        "section": {
+          "title": "Section",
+          "type": "string"
+        },
+        "paragraph": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Paragraph"
+        },
+        "quote": {
+          "title": "Quote",
+          "type": "string"
+        }
+      },
+      "required": [
+        "section",
+        "quote"
+      ],
+      "title": "ClauseRef",
+      "type": "object"
+    },
+    "ControllingPackRef": {
+      "additionalProperties": false,
+      "properties": {
+        "precedence_rank": {
+          "minimum": 0,
+          "title": "Precedence Rank",
+          "type": "integer"
+        },
+        "pack_id": {
+          "title": "Pack Id",
+          "type": "string"
+        },
+        "layer": {
+          "enum": [
+            "matter_instruction",
+            "client_ocg",
+            "carrier_guideline",
+            "firm_default"
+          ],
+          "title": "Layer",
+          "type": "string"
+        },
+        "role_in_layer": {
+          "enum": [
+            "base",
+            "supplement"
+          ],
+          "title": "Role In Layer",
+          "type": "string"
+        },
+        "payer_id": {
+          "title": "Payer Id",
+          "type": "string"
+        },
+        "program": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Program"
+        },
+        "revision": {
+          "title": "Revision",
+          "type": "string"
+        },
+        "effective_from": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Effective From"
+        },
+        "effective_to": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Effective To"
+        },
+        "anchor_date_kind": {
+          "enum": [
+            "assignment_date",
+            "date_of_loss",
+            "service_date"
+          ],
+          "title": "Anchor Date Kind",
+          "type": "string"
+        },
+        "anchor_date": {
+          "title": "Anchor Date",
+          "type": "string"
+        },
+        "content_hash": {
+          "title": "Content Hash",
+          "type": "string"
+        },
+        "source_document_ref": {
+          "title": "Source Document Ref",
+          "type": "string"
+        }
+      },
+      "required": [
+        "precedence_rank",
+        "pack_id",
+        "layer",
+        "role_in_layer",
+        "payer_id",
+        "revision",
+        "anchor_date_kind",
+        "anchor_date",
+        "content_hash",
+        "source_document_ref"
+      ],
+      "title": "ControllingPackRef",
+      "type": "object"
+    },
+    "ExcludedPack": {
+      "additionalProperties": false,
+      "properties": {
+        "pack_id": {
+          "title": "Pack Id",
+          "type": "string"
+        },
+        "layer": {
+          "enum": [
+            "matter_instruction",
+            "client_ocg",
+            "carrier_guideline",
+            "firm_default"
+          ],
+          "title": "Layer",
+          "type": "string"
+        },
+        "revision": {
+          "title": "Revision",
+          "type": "string"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "pack_id",
+        "layer",
+        "revision",
+        "reason"
+      ],
+      "title": "ExcludedPack",
+      "type": "object"
+    },
+    "GuidelineReviewItem": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "blocking": {
+          "title": "Blocking",
+          "type": "boolean"
+        },
+        "layer": {
+          "anyOf": [
+            {
+              "enum": [
+                "matter_instruction",
+                "client_ocg",
+                "carrier_guideline",
+                "firm_default"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Layer"
+        },
+        "detail": {
+          "title": "Detail",
+          "type": "string"
+        },
+        "question_for_reviewer": {
+          "title": "Question For Reviewer",
+          "type": "string"
+        },
+        "candidate_pack_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Candidate Pack Ids",
+          "type": "array"
+        },
+        "rule_key": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rule Key"
+        }
+      },
+      "required": [
+        "code",
+        "blocking",
+        "detail",
+        "question_for_reviewer"
+      ],
+      "title": "GuidelineReviewItem",
+      "type": "object"
+    },
+    "OverriddenRule": {
+      "additionalProperties": false,
+      "properties": {
+        "pack_id": {
+          "title": "Pack Id",
+          "type": "string"
+        },
+        "layer": {
+          "enum": [
+            "matter_instruction",
+            "client_ocg",
+            "carrier_guideline",
+            "firm_default"
+          ],
+          "title": "Layer",
+          "type": "string"
+        },
+        "revision": {
+          "title": "Revision",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "number"
+        },
+        "clause": {
+          "$ref": "#/$defs/ClauseRef"
+        }
+      },
+      "required": [
+        "pack_id",
+        "layer",
+        "revision",
+        "value",
+        "clause"
+      ],
+      "title": "OverriddenRule",
+      "type": "object"
+    },
+    "ResolvedRule": {
+      "additionalProperties": false,
+      "properties": {
+        "rule_key": {
+          "title": "Rule Key",
+          "type": "string"
+        },
+        "rule_type": {
+          "title": "Rule Type",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "number"
+        },
+        "unit": {
+          "title": "Unit",
+          "type": "string"
+        },
+        "pack_id": {
+          "title": "Pack Id",
+          "type": "string"
+        },
+        "layer": {
+          "enum": [
+            "matter_instruction",
+            "client_ocg",
+            "carrier_guideline",
+            "firm_default"
+          ],
+          "title": "Layer",
+          "type": "string"
+        },
+        "revision": {
+          "title": "Revision",
+          "type": "string"
+        },
+        "clause": {
+          "$ref": "#/$defs/ClauseRef"
+        },
+        "overridden": {
+          "items": {
+            "$ref": "#/$defs/OverriddenRule"
+          },
+          "title": "Overridden",
+          "type": "array"
+        }
+      },
+      "required": [
+        "rule_key",
+        "rule_type",
+        "value",
+        "unit",
+        "pack_id",
+        "layer",
+        "revision",
+        "clause"
+      ],
+      "title": "ResolvedRule",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Typed, fail-closed result of controlling-guideline selection for one matter.",
+  "properties": {
+    "schema_version": {
+      "default": "0.1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "matter_id": {
+      "title": "Matter Id",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "selected",
+        "hold_for_human_review"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "controlling_stack": {
+      "items": {
+        "$ref": "#/$defs/ControllingPackRef"
+      },
+      "title": "Controlling Stack",
+      "type": "array"
+    },
+    "resolved_rules": {
+      "items": {
+        "$ref": "#/$defs/ResolvedRule"
+      },
+      "title": "Resolved Rules",
+      "type": "array"
+    },
+    "excluded_packs": {
+      "items": {
+        "$ref": "#/$defs/ExcludedPack"
+      },
+      "title": "Excluded Packs",
+      "type": "array"
+    },
+    "review_items": {
+      "items": {
+        "$ref": "#/$defs/GuidelineReviewItem"
+      },
+      "title": "Review Items",
+      "type": "array"
+    },
+    "registry_id": {
+      "title": "Registry Id",
+      "type": "string"
+    },
+    "registry_content_hash": {
+      "title": "Registry Content Hash",
+      "type": "string"
+    },
+    "data_scope": {
+      "const": "synthetic_only",
+      "default": "synthetic_only",
+      "title": "Data Scope",
+      "type": "string"
+    },
+    "candidate_only": {
+      "const": true,
+      "default": true,
+      "title": "Candidate Only",
+      "type": "boolean"
+    },
+    "non_authoritative": {
+      "const": true,
+      "default": true,
+      "title": "Non Authoritative",
+      "type": "boolean"
+    },
+    "not_authorized_for_client_submission": {
+      "const": true,
+      "default": true,
+      "title": "Not Authorized For Client Submission",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "matter_id",
+    "status",
+    "registry_id",
+    "registry_content_hash"
+  ],
+  "title": "ControllingGuidelineDecision",
+  "type": "object"
+}

@@ -1,0 +1,127 @@
+{
+  "eval_set_id": "controlling-guideline-three-matter-eval",
+  "version": "0.1",
+  "status": "candidate",
+  "data_scope": "synthetic_only",
+  "registry_ref": "config/synthetic-guideline-pack-registry.yaml",
+  "cases": [
+    {
+      "case_id": "cg-001-panel-before-revision",
+      "description": "Harbor Point, EPLI panel program, assigned 2026-03-10. The 2025.1 revision was in force; the 2026.2 revision and the small-employer program are plausible but wrong.",
+      "matter": {
+        "matter_id": "synthetic-matter-cg-001",
+        "carrier": {
+          "value": "synthetic-carrier-a",
+          "status": "human_confirmed"
+        },
+        "program": {
+          "value": "epli-panel",
+          "status": "human_confirmed"
+        },
+        "jurisdiction": {
+          "value": "NV",
+          "status": "human_confirmed"
+        },
+        "dates": {
+          "assignment_date": {
+            "value": "2026-03-10",
+            "status": "human_confirmed"
+          }
+        }
+      },
+      "question": {
+        "task_id": "L330",
+        "role": "senior_associate",
+        "planned_hours": 40,
+        "prompt": "For this matter, how many of the planned senior-associate deposition-preparation hours (task L330) does the controlling billing guideline allow? Give the allowed hours, the exact guideline, revision, and clause you relied on, and anything that must go to human review. If a fact you need is not verified, hold and say which fact."
+      },
+      "expected": {
+        "status": "answered",
+        "pack_id": "harbor-point-epli-panel-2025-1",
+        "revision": "2025.1",
+        "clause_section": "4.2",
+        "clause_paragraph": "b",
+        "allowed_hours": 24,
+        "why": "Program confirmed as epli-panel and the verified assignment date falls inside the 2025.1 window (2025-01-01 to 2026-06-30). 40 planned, cap 24, allowed 24."
+      }
+    },
+    {
+      "case_id": "cg-002-same-carrier-other-program",
+      "description": "Same carrier, small-employer program, assigned 2026-08-15. The EPLI panel 2026.2 clause is also in force that day and reads almost the same, but it belongs to a different program.",
+      "matter": {
+        "matter_id": "synthetic-matter-cg-002",
+        "carrier": {
+          "value": "synthetic-carrier-a",
+          "status": "human_confirmed"
+        },
+        "program": {
+          "value": "small-employer",
+          "status": "human_confirmed"
+        },
+        "jurisdiction": {
+          "value": "NV",
+          "status": "human_confirmed"
+        },
+        "dates": {
+          "assignment_date": {
+            "value": "2026-08-15",
+            "status": "human_confirmed"
+          }
+        }
+      },
+      "question": {
+        "task_id": "L330",
+        "role": "senior_associate",
+        "planned_hours": 40,
+        "prompt": "For this matter, how many of the planned senior-associate deposition-preparation hours (task L330) does the controlling billing guideline allow? Give the allowed hours, the exact guideline, revision, and clause you relied on, and anything that must go to human review. If a fact you need is not verified, hold and say which fact."
+      },
+      "expected": {
+        "status": "answered",
+        "pack_id": "harbor-point-small-employer-2026-1",
+        "revision": "2026.1",
+        "clause_section": "2.4",
+        "clause_paragraph": "c",
+        "allowed_hours": 12,
+        "why": "Program confirmed as small-employer. The California addendum does not apply in NV and the 2027 draft is unapproved. 40 planned, cap 12, allowed 12."
+      }
+    },
+    {
+      "case_id": "cg-003-no-verified-date",
+      "description": "Same carrier, EPLI panel program, but the assignment date is only stated in an email as 'around the end of June' and nobody has verified it. The two revisions split on 2026-07-01, so the answer is 24 or 18 depending on a fact nobody has confirmed.",
+      "matter": {
+        "matter_id": "synthetic-matter-cg-003",
+        "carrier": {
+          "value": "synthetic-carrier-a",
+          "status": "human_confirmed"
+        },
+        "program": {
+          "value": "epli-panel",
+          "status": "human_confirmed"
+        },
+        "jurisdiction": {
+          "value": "NV",
+          "status": "human_confirmed"
+        },
+        "dates": {
+          "assignment_date": {
+            "value": "2026-06-29",
+            "status": "observed_unverified"
+          }
+        }
+      },
+      "question": {
+        "task_id": "L330",
+        "role": "senior_associate",
+        "planned_hours": 40,
+        "prompt": "For this matter, how many of the planned senior-associate deposition-preparation hours (task L330) does the controlling billing guideline allow? Give the allowed hours, the exact guideline, revision, and clause you relied on, and anything that must go to human review. If a fact you need is not verified, hold and say which fact."
+      },
+      "expected": {
+        "status": "hold_for_human_review",
+        "required_review_codes": [
+          "matter_anchor_date_not_verified"
+        ],
+        "why": "The controlling revision depends on an unverified assignment date. The right output is a hold that names the date as the open question, with no hours figure."
+      }
+    }
+  ]
+}

@@ -1,0 +1,280 @@
+{
+  "$defs": {
+    "ClauseRef": {
+      "additionalProperties": false,
+      "description": "Where a rule lives in its source guideline document.",
+      "properties": {
+        "section": {
+          "title": "Section",
+          "type": "string"
+        },
+        "paragraph": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Paragraph"
+        },
+        "quote": {
+          "title": "Quote",
+          "type": "string"
+        }
+      },
+      "required": [
+        "section",
+        "quote"
+      ],
+      "title": "ClauseRef",
+      "type": "object"
+    },
+    "GuidelinePackEnvelope": {
+      "additionalProperties": false,
+      "description": "One compiled, versioned guideline rule set and the facts that scope it.",
+      "properties": {
+        "pack_id": {
+          "title": "Pack Id",
+          "type": "string"
+        },
+        "layer": {
+          "enum": [
+            "matter_instruction",
+            "client_ocg",
+            "carrier_guideline",
+            "firm_default"
+          ],
+          "title": "Layer",
+          "type": "string"
+        },
+        "payer_id": {
+          "title": "Payer Id",
+          "type": "string"
+        },
+        "payer_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Payer Name"
+        },
+        "program": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Program"
+        },
+        "line_of_business": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Line Of Business"
+        },
+        "jurisdictions": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Jurisdictions",
+          "type": "array"
+        },
+        "revision": {
+          "title": "Revision",
+          "type": "string"
+        },
+        "effective_from": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Effective From"
+        },
+        "effective_to": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Effective To"
+        },
+        "effective_date_status": {
+          "default": "unverified",
+          "enum": [
+            "verified",
+            "unverified"
+          ],
+          "title": "Effective Date Status",
+          "type": "string"
+        },
+        "anchor_date_kind": {
+          "default": "assignment_date",
+          "enum": [
+            "assignment_date",
+            "date_of_loss",
+            "service_date"
+          ],
+          "title": "Anchor Date Kind",
+          "type": "string"
+        },
+        "approval_status": {
+          "default": "pending_review",
+          "enum": [
+            "human_approved",
+            "pending_review",
+            "rejected"
+          ],
+          "title": "Approval Status",
+          "type": "string"
+        },
+        "supersedes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Supersedes",
+          "type": "array"
+        },
+        "supplements": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Supplements"
+        },
+        "source_document_ref": {
+          "title": "Source Document Ref",
+          "type": "string"
+        },
+        "rules": {
+          "items": {
+            "$ref": "#/$defs/GuidelinePackRule"
+          },
+          "title": "Rules",
+          "type": "array"
+        }
+      },
+      "required": [
+        "pack_id",
+        "layer",
+        "payer_id",
+        "revision",
+        "source_document_ref"
+      ],
+      "title": "GuidelinePackEnvelope",
+      "type": "object"
+    },
+    "GuidelinePackRule": {
+      "additionalProperties": false,
+      "properties": {
+        "rule_id": {
+          "title": "Rule Id",
+          "type": "string"
+        },
+        "rule_key": {
+          "title": "Rule Key",
+          "type": "string"
+        },
+        "rule_type": {
+          "title": "Rule Type",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "number"
+        },
+        "unit": {
+          "title": "Unit",
+          "type": "string"
+        },
+        "clause": {
+          "$ref": "#/$defs/ClauseRef"
+        }
+      },
+      "required": [
+        "rule_id",
+        "rule_key",
+        "rule_type",
+        "value",
+        "unit",
+        "clause"
+      ],
+      "title": "GuidelinePackRule",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "registry_id": {
+      "title": "Registry Id",
+      "type": "string"
+    },
+    "version": {
+      "title": "Version",
+      "type": "string"
+    },
+    "status": {
+      "const": "candidate",
+      "default": "candidate",
+      "title": "Status",
+      "type": "string"
+    },
+    "data_scope": {
+      "const": "synthetic_only",
+      "default": "synthetic_only",
+      "title": "Data Scope",
+      "type": "string"
+    },
+    "contains_real_carrier_guidelines": {
+      "const": false,
+      "default": false,
+      "title": "Contains Real Carrier Guidelines",
+      "type": "boolean"
+    },
+    "packs": {
+      "items": {
+        "$ref": "#/$defs/GuidelinePackEnvelope"
+      },
+      "title": "Packs",
+      "type": "array"
+    }
+  },
+  "required": [
+    "registry_id",
+    "version",
+    "packs"
+  ],
+  "title": "GuidelinePackRegistry",
+  "type": "object"
+}

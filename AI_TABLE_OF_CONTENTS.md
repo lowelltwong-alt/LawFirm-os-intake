@@ -18,7 +18,7 @@
 | Understand practice context | `docs/practice-context.md`, `config/context_precedence.yaml` |
 | Understand specialists | `docs/agent-architecture.md`, `agents/`, `prompts/`, `harnesses/` |
 | Understand chunking/graph | `docs/chunking-and-evidence-graph.md` |
-| Understand budgets | `docs/legal-budget-design.md`, `templates/legal-budget-review-form.md`, `docs/carrier-rejection-learning-loop-roadmap.md` |
+| Understand budgets | `docs/legal-budget-design.md`, `docs/controlling-guideline-selection.md`, `templates/legal-budget-review-form.md`, `docs/carrier-rejection-learning-loop-roadmap.md` |
 | Review L&E replay confirmation anchors | `docs/decisions/TRACE-2026-07-18-le-replay-confirmation-anchors.md`, `examples/synthetic/labor-employment/labor-employment-budget-outcome-replay-input-pack.json`, `src/lawfirm_os_intake/labor_employment_budget_outcome_replay_input_pack.py` |
 | Review replay-aware L&E workbench evidence | `docs/decisions/TRACE-2026-07-18-le-replay-aware-workbench.md`, `apps/legal-intake-budget/src/fixtures/demo-labor-employment-budget-outcome-replay-input-pack-report.json`, `apps/legal-intake-budget/src/App.tsx` |
 | Edit synthetic budget inputs | `docs/synthetic-budget-input-catalog.md`, `config/synthetic-carrier-rate-card.yaml`, `config/budget-driver-policy.yaml`, `config/synthetic-carrier-guideline.yaml`, `config/labor-employment-budget-fact-needs.yaml`, `config/budget_policy.yaml`, `fixtures/synthetic/*-sandbox/` |

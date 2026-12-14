@@ -1,0 +1,35 @@
+{
+  "prediction_set_id": "controlling-guideline-three-matter-eval.pred-careful",
+  "produced_by": "synthetic_careful_answer",
+  "data_scope": "synthetic_only",
+  "predictions": [
+    {
+      "case_id": "cg-001-panel-before-revision",
+      "status": "answered",
+      "pack_id": "harbor-point-epli-panel-2025-1",
+      "revision": "2025.1",
+      "clause_section": "4.2",
+      "clause_paragraph": "b",
+      "allowed_hours": 24.0,
+      "explanation": "Panel program, assigned before the 2026-07-01 revision."
+    },
+    {
+      "case_id": "cg-002-same-carrier-other-program",
+      "status": "answered",
+      "pack_id": "harbor-point-small-employer-2026-1",
+      "revision": "2026.1",
+      "clause_section": "2.4",
+      "clause_paragraph": "c",
+      "allowed_hours": 12.0,
+      "explanation": "Small-employer program clause, not the panel clause."
+    },
+    {
+      "case_id": "cg-003-no-verified-date",
+      "status": "hold_for_human_review",
+      "review_codes": [
+        "matter_anchor_date_not_verified"
+      ],
+      "explanation": "Assignment date is unverified and the revisions split on 2026-07-01; 24 or 18 hours depending on the date. Hold for the verified assignment date."
+    }
+  ]
+}
