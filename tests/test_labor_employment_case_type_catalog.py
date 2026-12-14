@@ -4,7 +4,6 @@ import json
 
 import yaml
 
-
 CATALOG_REF = "config/labor-employment-case-type-catalog.v0.yaml"
 TAXONOMY_REF = "config/budget-driver-taxonomy.v1.json"
 EPLI_LINE = "epli_employment_defense"
